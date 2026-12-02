@@ -1,5 +1,5 @@
 // Backup completo (só leitura): todas as tabelas em JSON + todos os anexos como arquivos
-// Saída: Hilana/backups/completo-<data>/
+// Saída: pasta BACKUP_DIR (definida por scripts/backup-completo.ps1) ou ../backups/completo-<data>/
 //   tabelas/<Modelo>.json        (campos binários ficam de fora: os arquivos vão para anexos/)
 //   anexos/prontuario-geral/<paciente>/<data> <tipo> - <arquivo>
 //   anexos/ordens-servico/<nº de série>/<arquivo>
@@ -28,7 +28,7 @@ function uniquePath(dir: string, name: string) {
 }
 
 async function main() {
-  const root = join(__dirname, "..", "..", "backups", `completo-${new Date().toISOString().replace(/[:.]/g, "-")}`);
+  const root = process.env.BACKUP_DIR || join(__dirname, "..", "..", "backups", `completo-${new Date().toISOString().replace(/[:.]/g, "-")}`);
   const tablesDir = join(root, "tabelas");
   mkdirSync(tablesDir, { recursive: true });
   const summary: Record<string, number> = {};

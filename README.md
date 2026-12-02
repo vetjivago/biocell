@@ -36,3 +36,15 @@ The easiest way to deploy your Next.js app is to use the [Vercel Platform](https
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 
 Última revisão do repositório: 24/11/2026.
+
+## Backup completo (procedimento oficial)
+
+Dois cliques em `E:\backup-biocell.bat` (cópia de `scripts/backup-biocell.bat`). O resultado fica em `E:\backups\biocell-<data-hora>\`:
+
+- `codigo\biocell.bundle` — histórico completo do Git, todas as branches (`git clone biocell.bundle` para restaurar)
+- `banco\tabelas\*.json` — todas as tabelas
+- `banco\anexos\` — exames do prontuário, termos das OS, fotos dos pacientes, documentos das unidades
+- `banco\resumo.json` — contagens
+
+Detalhes em `scripts/backup-completo.ps1`. O banco só é lido. `E:\biocell-sistema` é uma cópia do `main` usada só para o backup — não editar nela.
+O backup precisa rodar no Windows: o ambiente do Claude não alcança o banco do Supabase.
