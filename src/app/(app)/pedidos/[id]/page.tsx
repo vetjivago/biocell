@@ -130,7 +130,7 @@ export default async function PedidoPage({ params }: { params: Promise<{ id: str
           <Box title="Logística">
             <p>Envio: {order.shippingMode || "—"}{order.carrier ? ` · ${order.carrier}` : ""}</p>
             <p>Gelo seco: {order.dryIce ? `sim (${order.dryIceQty}) · ${brl(totals.dryIce)}` : "não"}</p>
-            <p>Frete: {brl(order.freight)}</p>
+            {order.freight > 0 && <p>Frete: {brl(order.freight)}</p>}
           </Box>
           <Box title="Financeiro">
             <p>Células: {brl(totals.cells)} ({order.items.filter((i) => isCellItem(i.productId)).reduce((s, i) => s + i.quantity, 0)} palhetas)</p>

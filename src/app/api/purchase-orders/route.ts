@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { NextRequest } from "next/server";
-import { MIN_STRAWS, RACKS, type Racks, brl, calculateOrder, canProcessPurchases, canRequestPurchases, strawsOf } from "@/lib/purchase-orders";
+import { MIN_STRAWS, PAYMENT_METHODS, RACKS, SHIPPING_MODES, type Racks, brl, calculateOrder, canProcessPurchases, canRequestPurchases, strawsOf } from "@/lib/purchase-orders";
 import { canSeeUnit, unitStockByProduct } from "@/lib/purchase-orders-server";
 import { type CartLine, lineName, lineStock, parseCartLine, storeProduct } from "@/lib/store";
 import { sendPurchaseOrderEmail } from "@/lib/mailer";
@@ -51,10 +51,14 @@ export async function POST(request: NextRequest) {
     extra: extras[i.productId] || 0, quantity: i.calculated + (extras[i.productId] || 0),
   }));
 
+  const shippingMode = SHIPPING_MODES.includes(body.shippingMode) ? (body.shippingMode as string) : null;
+  const paymentMethod = PAYMENT_METHODS.includes(body.paymentMethod) ? (body.paymentMethod as string) : null;
+  if (!shippingMode) return Response.json({ error: "Escolha a forma de envio" }, { status: 400 });
+  if (!paymentMethod) return Response.json({ error: "Escolha a forma de pagamento" }, { status: 400 });
   const notes = typeof body.notes === "string" ? body.notes.trim().slice(0, 2000) || null : null;
   const order = await prisma.purchaseOrder.create({
     data: {
-      unitId, createdById: session.id, createdByName: session.name, ...racks, notes,
+      unitId, createdById: session.id, createdByName: session.name, ...racks, notes, shippingMode, paymentMethod,
       items: { create: rows },
       lines: {
         create: lines.map((l, position) => {
@@ -76,7 +80,7 @@ export async function POST(request: NextRequest) {
   await sendPurchaseOrderEmail(
     recipients.map((r) => r.email!).filter(Boolean),
     {
-      number: order.number, unitName: unit.name, requester: session.name, straws, notes,
+      number: order.number, unitName: unit.name, requester: session.name, straws, notes, shippingMode, paymentMethod,
       lines: lines.map((l) => ({ name: lineName(storeProduct(l.productId)!, l.variant), quantity: l.quantity })),
       subtotal: brl(lines.reduce((s, l) => s + l.quantity * storeProduct(l.productId)!.price, 0)),
     },

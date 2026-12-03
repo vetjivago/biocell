@@ -51,7 +51,7 @@ export async function sendAccessEmail(
 // Falha no envio não impede o pedido
 export async function sendPurchaseOrderEmail(
   to: string[],
-  order: { number: number; unitName: string; requester: string; straws: number; lines: { name: string; quantity: number }[]; subtotal: string; notes: string | null },
+  order: { number: number; unitName: string; requester: string; straws: number; shippingMode: string; paymentMethod: string; lines: { name: string; quantity: number }[]; subtotal: string; notes: string | null },
   url: string,
 ) {
   if (!to.length || !mailerConfigured()) return 0;
@@ -66,7 +66,9 @@ export async function sendPurchaseOrderEmail(
     "Itens do carrinho:",
     items,
     "",
-    `Subtotal: ${order.subtotal} (frete, gelo seco e pagamento são definidos pelo administrativo e pela logística)`,
+    `Subtotal: ${order.subtotal}`,
+    `Forma de envio: ${order.shippingMode}`,
+    `Forma de pagamento: ${order.paymentMethod}`,
     ...(order.notes ? ["", `Observações: ${order.notes}`] : []),
     "",
     `Ver o pedido: ${url}`,

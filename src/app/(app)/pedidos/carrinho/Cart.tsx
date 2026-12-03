@@ -5,12 +5,14 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
 import { standardProduct } from "@/lib/products";
-import { MIN_STRAWS, RACKS, type Racks, brl, calculateOrder, isCellItem, strawsOf } from "@/lib/purchase-orders";
+import { MIN_STRAWS, PAYMENT_METHODS, RACKS, SHIPPING_MODES, type Racks, brl, calculateOrder, isCellItem, strawsOf } from "@/lib/purchase-orders";
 import { lineName, lineStock, storeProduct } from "@/lib/store";
 import { useCart } from "../cart";
 import { ProductImage } from "../loja/StoreFront";
 
 type Unit = { id: string; name: string };
+
+const optionLabel = (v: string) => v.charAt(0) + v.slice(1).toLowerCase();
 
 // Carrinho: confere as raques (mínimo de 48 palhetas), mostra o kit da OS que vai junto
 // (calculado pelo estoque da unidade) e fecha o pedido
@@ -20,6 +22,8 @@ export default function Cart({ userId, units, isAdmin }: { userId: string; units
   const [unitId, setUnitId] = useState(units.length === 1 ? units[0].id : "");
   const [stock, setStock] = useState<{ unitId: string; data: Record<string, number> } | null>(null);
   const [notes, setNotes] = useState("");
+  const [shippingMode, setShippingMode] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -56,12 +60,14 @@ export default function Cart({ userId, units, isAdmin }: { userId: string; units
   async function checkout() {
     setError("");
     if (!unitId) return setError("Escolha a unidade do pedido");
+    if (!shippingMode) return setError("Escolha a forma de envio");
+    if (!paymentMethod) return setError("Escolha a forma de pagamento");
     if (belowMin && !isAdmin) return setError(`Pedido de células: mínimo de ${MIN_STRAWS} palhetas (pode misturar espécies). No carrinho: ${straws}`);
     setLoading(true);
     const res = await fetch("/api/purchase-orders", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ unitId, lines, notes }),
+      body: JSON.stringify({ unitId, lines, notes, shippingMode, paymentMethod }),
     });
     const data = await res.json().catch(() => ({}));
     setLoading(false);
@@ -170,13 +176,27 @@ export default function Cart({ userId, units, isAdmin }: { userId: string; units
           {belowMin && <> — mínimo de {MIN_STRAWS} (faltam {MIN_STRAWS - straws}){isAdmin ? "; quem atende pode lançar assim mesmo" : ""}</>}
         </div>
         <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Forma de envio</label>
+          <select value={shippingMode} onChange={(e) => setShippingMode(e.target.value)} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+            <option value="">Selecione...</option>
+            {SHIPPING_MODES.map((m) => <option key={m} value={m}>{optionLabel(m)}</option>)}
+          </select>
+        </div>
+        <div>
+          <label className="block text-sm font-medium text-gray-700 mb-1">Forma de pagamento</label>
+          <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+            <option value="">Selecione...</option>
+            {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{optionLabel(m)}</option>)}
+          </select>
+        </div>
+        <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">Observações (opcional)</label>
           <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm"
-            placeholder="Ex.: preciso receber até dia 20; envio aéreo" />
+            placeholder="Ex.: preciso receber até dia 20" />
         </div>
         <div className="border-t border-gray-100 pt-3 text-sm space-y-1">
           <p className="flex justify-between"><span>Subtotal</span><strong>{brl(subtotal)}</strong></p>
-          <p className="text-xs text-gray-500">Frete, gelo seco, desconto e forma de pagamento são definidos pelo administrativo e pela logística.</p>
+          <p className="text-xs text-gray-500">Gelo seco, desconto e parcelas são acertados pelo administrativo e pela logística.</p>
         </div>
         <button onClick={checkout} disabled={loading || (!!unitId && !kit)}
           className="w-full flex items-center justify-center gap-2 bg-primary text-white px-4 py-2.5 rounded-lg hover:opacity-90 disabled:opacity-50">

@@ -14,6 +14,8 @@ export default function ProductDetail({ userId, productId }: { userId: string; p
   const [variant, setVariant] = useState<string | null>(null);
   const [qty, setQty] = useState(1);
   const [msg, setMsg] = useState("");
+  const photos = [p.image, ...(p.gallery ?? [])].filter((x): x is string => !!x);
+  const [photo, setPhoto] = useState(0);
 
   function addToCart() {
     if (p.variants && !variant) return setMsg(`Selecione: ${p.variantLabel?.toLowerCase()}`);
@@ -27,7 +29,20 @@ export default function ProductDetail({ userId, productId }: { userId: string; p
         <ArrowLeft size={16} /> Produtos
       </Link>
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5 grid grid-cols-1 md:grid-cols-2 gap-6">
-        <ProductImage p={p} className="w-full h-80 rounded-lg" />
+        <div>
+          <ProductImage p={{ ...p, image: photos[photo] }} className="w-full h-80 rounded-lg" />
+          {photos.length > 1 && (
+            <div className="flex flex-wrap gap-2 mt-3">
+              {photos.map((src, i) => (
+                <button key={src} type="button" onClick={() => setPhoto(i)} aria-label={`Foto ${i + 1}`}
+                  className={`w-16 h-16 rounded-lg border-2 overflow-hidden ${i === photo ? "border-primary" : "border-gray-200 hover:border-gray-400"}`}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={src} alt="" className="w-full h-full object-contain bg-white" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <div>
           <CategoryTag category={p.category} />
           <h1 className="text-xl font-semibold text-gray-900 mt-2">{p.name}</h1>

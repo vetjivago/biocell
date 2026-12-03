@@ -169,10 +169,6 @@ export function PurchaseEditor({ order, items, lines = [] }: { order: Order; ite
           <label className="block text-xs font-medium text-gray-600 mb-1">Transportadora</label>
           <input value={o.carrier} onChange={(e) => setO({ ...o, carrier: e.target.value })} className={field} />
         </div>
-        <div>
-          <label className="block text-xs font-medium text-gray-600 mb-1">Frete (R$)</label>
-          <input inputMode="decimal" value={o.freight} onChange={(e) => setO({ ...o, freight: e.target.value })} placeholder="0,00" className={field} />
-        </div>
         <div className="flex items-end gap-2">
           <label className="flex items-center gap-2 text-sm text-gray-700 pb-2">
             <input type="checkbox" checked={o.dryIce} onChange={(e) => setO({ ...o, dryIce: e.target.checked })} /> Gelo seco

@@ -4,7 +4,7 @@ import { getSession } from "@/lib/auth";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Plus } from "lucide-react";
-import { canManageUsers, canViewUsers, needsUnits, roleLabel, seesAllUnits } from "@/lib/roles";
+import { canManageUsers, canViewUsers, hasRole, needsUnits, roleLabel, seesAllUnits } from "@/lib/roles";
 import { manageableUsersWhere } from "@/lib/users";
 
 export default async function UsuariosPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
@@ -13,12 +13,15 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
   if (!canViewUsers(session.role)) notFound();
   // Comercial só consulta: vê todos os acessos, sem criar nem abrir para editar
   const canManage = canManageUsers(session.role);
+  // Quem tem a função Comercial vê todos os acessos, mesmo que também seja gestor de unidade
+  // (só abre para editar os que poderia gerenciar)
+  const viewAll = hasRole(session.role, "COMMERCIAL") || !canManage;
   const { q } = await searchParams;
   const query = q?.trim();
 
   const users = await prisma.user.findMany({
     where: {
-      ...(canManage ? manageableUsersWhere(session) : { deletedAt: null }),
+      ...(viewAll ? { deletedAt: null } : manageableUsersWhere(session)),
       ...(query ? { OR: [{ name: { contains: query, mode: "insensitive" } }, { email: { contains: query, mode: "insensitive" } }, ...(query.replace(/\D/g, "").length >= 4 ? [{ phone: { contains: query.replace(/\D/g, "") } }] : []), { units: { some: { unit: { name: { contains: query, mode: "insensitive" } } } } }] } : {}),
     },
     select: {
@@ -27,6 +30,11 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
     },
     orderBy: [{ active: "desc" }, { name: "asc" }],
   });
+  const editable = new Set(
+    !canManage ? [] : viewAll
+      ? (await prisma.user.findMany({ where: { id: { in: users.map((u) => u.id) }, ...manageableUsersWhere(session) }, select: { id: true } })).map((u) => u.id)
+      : users.map((u) => u.id),
+  );
 
   return (
     <div>
@@ -34,7 +42,7 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Usuários</h1>
           <p className="text-sm text-gray-500 mt-1">
-            {users.length} acesso(s){seesAllUnits(session.role) ? "" : " da(s) sua(s) unidade(s)"}
+            {users.length} acesso(s){viewAll || seesAllUnits(session.role) ? "" : " da(s) sua(s) unidade(s)"}
           </p>
         </div>
         {canManage && (
@@ -63,7 +71,7 @@ export default async function UsuariosPage({ searchParams }: { searchParams: Pro
             {users.map((u) => (
               <tr key={u.id} className={`border-b border-gray-50 hover:bg-gray-50 ${u.active ? "" : "opacity-60"}`}>
                 <td className="px-4 py-3">
-                  {canManage ? (
+                  {editable.has(u.id) ? (
                     <Link href={`/usuarios/${u.id}`} className="text-sm font-medium text-primary hover:underline">{u.name}</Link>
                   ) : (
                     <p className="text-sm font-medium text-gray-900">{u.name}</p>

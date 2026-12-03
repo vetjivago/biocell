@@ -20,7 +20,8 @@ export type StoreProduct = {
   name: string;
   category: StoreCategory;
   price: number; // centavos
-  image?: string;
+  image?: string; // foto principal (vitrine e carrinho)
+  gallery?: string[]; // demais fotos, mostradas na página do produto
   subtitle?: string;
   description?: string[];
   rack?: RackKey; // raque de células: vira raques do pedido (e o kit da OS é calculado)
