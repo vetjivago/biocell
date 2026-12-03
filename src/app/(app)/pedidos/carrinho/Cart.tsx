@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Minus, Plus, ShoppingCart, Trash2 } from "lucide-react";
 import { standardProduct } from "@/lib/products";
-import { MIN_STRAWS, PAYMENT_METHODS, RACKS, SHIPPING_MODES, type Racks, brl, calculateOrder, isCellItem, strawsOf } from "@/lib/purchase-orders";
+import { MIN_STRAWS, PAYMENT_METHODS, PAYMENT_NOTES, RACKS, SHIPPING_MODES, SHIPPING_NOTES, type Racks, brl, calculateOrder, isCellItem, strawsOf } from "@/lib/purchase-orders";
 import { lineName, lineStock, storeProduct } from "@/lib/store";
 import { useCart } from "../cart";
 import { ProductImage } from "../loja/StoreFront";
@@ -181,6 +181,7 @@ export default function Cart({ userId, units, isAdmin }: { userId: string; units
             <option value="">Selecione...</option>
             {SHIPPING_MODES.map((m) => <option key={m} value={m}>{optionLabel(m)}</option>)}
           </select>
+          {SHIPPING_NOTES[shippingMode] && <p className="text-xs text-gray-500 mt-1">{SHIPPING_NOTES[shippingMode]}</p>}
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">Forma de pagamento</label>
@@ -188,6 +189,7 @@ export default function Cart({ userId, units, isAdmin }: { userId: string; units
             <option value="">Selecione...</option>
             {PAYMENT_METHODS.map((m) => <option key={m} value={m}>{optionLabel(m)}</option>)}
           </select>
+          {PAYMENT_NOTES[paymentMethod] && <p className="text-xs text-amber-800 bg-amber-50 rounded px-2 py-1.5 mt-1">{PAYMENT_NOTES[paymentMethod]}</p>}
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">Observações (opcional)</label>

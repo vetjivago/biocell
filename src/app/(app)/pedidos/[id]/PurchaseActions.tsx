@@ -162,7 +162,7 @@ export function PurchaseEditor({ order, items, lines = [] }: { order: Order; ite
           <label className="block text-xs font-medium text-gray-600 mb-1">Logística de envio</label>
           <select value={o.shippingMode} onChange={(e) => setO({ ...o, shippingMode: e.target.value })} className={field}>
             <option value="">—</option>
-            {SHIPPING_MODES.map((m) => <option key={m}>{m}</option>)}
+            {[...SHIPPING_MODES, ...(o.shippingMode && !SHIPPING_MODES.includes(o.shippingMode) ? [o.shippingMode] : [])].map((m) => <option key={m}>{m}</option>)}
           </select>
         </div>
         <div>
@@ -187,7 +187,7 @@ export function PurchaseEditor({ order, items, lines = [] }: { order: Order; ite
           <label className="block text-xs font-medium text-gray-600 mb-1">Forma de pagamento</label>
           <select value={o.paymentMethod} onChange={(e) => setO({ ...o, paymentMethod: e.target.value })} className={field}>
             <option value="">—</option>
-            {PAYMENT_METHODS.map((m) => <option key={m}>{m}</option>)}
+            {[...PAYMENT_METHODS, ...(o.paymentMethod && !PAYMENT_METHODS.includes(o.paymentMethod) ? [o.paymentMethod] : [])].map((m) => <option key={m}>{m}</option>)}
           </select>
         </div>
         <div>

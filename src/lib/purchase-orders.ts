@@ -123,8 +123,20 @@ export const ORDER_STATUS: Record<string, { label: string; cls: string }> = {
   CANCELLED: { label: "Cancelado", cls: "bg-gray-100 text-gray-600" },
 };
 
-export const SHIPPING_MODES = ["TERRESTRE", "AÉREA", "RETIRADA"];
-export const PAYMENT_METHODS = ["BOLETO", "PIX", "TRANSFERÊNCIA", "CARTÃO"];
+export const SHIPPING_MODES = ["TERRESTRE", "AÉREO", "RETIRADA"];
+export const PAYMENT_METHODS = ["CARTÃO", "BOLETO", "À VISTA"];
+
+// Observação que aparece embaixo do campo, no carrinho, conforme a opção escolhida
+export const SHIPPING_NOTES: Record<string, string> = {
+  TERRESTRE: "Recomendado",
+  AÉREO: "Prazo de entrega menor e frete maior",
+  RETIRADA: "Apenas para unidades de Brasília/DF",
+};
+export const PAYMENT_NOTES: Record<string, string> = {
+  CARTÃO: "O pedido só seguirá para separação após a confirmação do pagamento. Até 48 palhetas 3x | Até 96 palhetas 4x | Acima de 96 palhetas 6x | Insumos à vista",
+  BOLETO: "Até 48 palhetas 3x | Até 96 palhetas 4x | Acima de 96 palhetas 6x | Insumos à vista para 3 dias",
+  "À VISTA": "Pix ou boleto para 3 dias com 5% de desconto",
+};
 
 // Administrativo e logística (e a matriz, que tem acesso total) ajustam, faturam e enviam os pedidos de todas as unidades
 export function canProcessPurchases(role: string) {

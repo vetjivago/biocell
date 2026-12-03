@@ -88,7 +88,7 @@ export async function POST(request: NextRequest) {
     select: { email: true },
   });
   await sendPurchaseOrderEmail(
-    [...new Set(recipients.map((r) => r.email!).filter(Boolean))],
+    [...new Set(recipients.map((r) => r.email).filter((e): e is string => !!e))],
     {
       number: order.number, unitName: unit.name, requester: session.name, straws, notes, shippingMode, paymentMethod,
       lines: lines.map((l) => ({ name: lineName(storeProduct(l.productId)!, l.variant), quantity: l.quantity })),
