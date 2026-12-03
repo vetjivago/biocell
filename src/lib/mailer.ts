@@ -47,7 +47,7 @@ export async function sendAccessEmail(
   }
 }
 
-// Aviso de pedido de compra novo (administrativo e comercial); devolve quantos receberam.
+// Aviso de pedido de compra novo (administrativo e logística da matriz); devolve quantos receberam.
 // Falha no envio não impede o pedido
 export async function sendPurchaseOrderEmail(
   to: string[],

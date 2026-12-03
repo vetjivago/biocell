@@ -72,9 +72,14 @@ export async function POST(request: NextRequest) {
     data: { userId: session.id, action: "CREATE", entity: "PurchaseOrder", entityId: order.id, details: JSON.stringify({ number: order.number, unitId, racks, lines: lines.length }) },
   });
 
-  // Aviso por e-mail para o administrativo e o comercial (no menu, todos veem o contador de pedidos aguardando)
+  // Aviso por e-mail só para a matriz que atende o pedido: administrativo e logística.
+  // Acessos ligados a uma UABC (gestor, clínico, laboratório) não recebem, mesmo que tenham uma dessas funções
   const recipients = await prisma.user.findMany({
-    where: { organizationId: session.organizationId, active: true, deletedAt: null, email: { not: null }, OR: withAnyRole(["ADMINISTRATIVE", "COMMERCIAL"]) },
+    where: {
+      organizationId: session.organizationId, active: true, deletedAt: null, email: { not: null },
+      OR: withAnyRole(["ADMINISTRATIVE", "STOCK"]),
+      NOT: { OR: withAnyRole(["UNIT_MANAGER", "PROFESSIONAL", "LAB", "PROFESSIONAL_LAB"]) },
+    },
     select: { email: true },
   });
   await sendPurchaseOrderEmail(
