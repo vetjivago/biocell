@@ -73,7 +73,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
     ],
   },
   {
-    id: "kit-afiliados", name: "Kit para afiliados", category: "MARKETING", price: 8350,
+    id: "kit-afiliados", name: "Kit para afiliados", category: "MARKETING", price: 8350, image: "/loja/kit-afiliados.jpg",
     description: ["Kit composto por:", "01 Porta panfletos", "01 Plaquinha com QR Code em L", "01 Placa com QR Code para mesa", "50 Panfletos"],
   },
   {
