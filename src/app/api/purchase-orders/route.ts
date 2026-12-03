@@ -72,18 +72,23 @@ export async function POST(request: NextRequest) {
     data: { userId: session.id, action: "CREATE", entity: "PurchaseOrder", entityId: order.id, details: JSON.stringify({ number: order.number, unitId, racks, lines: lines.length }) },
   });
 
-  // Aviso por e-mail só para a matriz que atende o pedido: administrativo e logística.
-  // Acessos ligados a uma UABC (gestor, clínico, laboratório) não recebem, mesmo que tenham uma dessas funções
+  // Aviso por e-mail: a matriz que atende o pedido (administrativo e logística, sem vínculo com UABC)
+  // e o(s) gestor(es) da unidade que fez o pedido
   const recipients = await prisma.user.findMany({
     where: {
       organizationId: session.organizationId, active: true, deletedAt: null, email: { not: null },
-      OR: withAnyRole(["ADMINISTRATIVE", "STOCK"]),
-      NOT: { OR: withAnyRole(["UNIT_MANAGER", "PROFESSIONAL", "LAB", "PROFESSIONAL_LAB"]) },
+      OR: [
+        {
+          OR: withAnyRole(["ADMINISTRATIVE", "STOCK"]),
+          NOT: { OR: withAnyRole(["UNIT_MANAGER", "PROFESSIONAL", "LAB", "PROFESSIONAL_LAB"]) },
+        },
+        { OR: withAnyRole(["UNIT_MANAGER"]), units: { some: { unitId } } },
+      ],
     },
     select: { email: true },
   });
   await sendPurchaseOrderEmail(
-    recipients.map((r) => r.email!).filter(Boolean),
+    [...new Set(recipients.map((r) => r.email!).filter(Boolean))],
     {
       number: order.number, unitName: unit.name, requester: session.name, straws, notes, shippingMode, paymentMethod,
       lines: lines.map((l) => ({ name: lineName(storeProduct(l.productId)!, l.variant), quantity: l.quantity })),
