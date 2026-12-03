@@ -44,6 +44,8 @@ const kit = (key: string, label: string, soro: string): Variant => ({
     { productId: soro, qty: 2 },
   ],
 });
+// Fotos extras dos produtos (as mesmas da loja do Sults)
+const SULTS = "https://sults-bucket.s3.amazonaws.com/biocell/ComercialProduto/";
 const RACK_NOTE = "Mínimo de 48 palhetas. Não obrigatório ser da mesma espécie";
 
 export const STORE_PRODUCTS: StoreProduct[] = [
@@ -51,16 +53,16 @@ export const STORE_PRODUCTS: StoreProduct[] = [
   { id: "raque-gato", name: "Raque de célula-tronco gato (8 palhetas)", category: "BIOLOGICOS", price: 136800, image: "/loja/raque-gato.jpg", subtitle: RACK_NOTE, rack: "racksFeline" },
   { id: "raque-cavalo", name: "Raque de célula-tronco cavalo (16 palhetas)", category: "BIOLOGICOS", price: 273600, image: "/loja/raque-cavalo.jpg", subtitle: RACK_NOTE, rack: "racksEquine" },
   {
-    id: "almofada-equino", name: "Almofada Equino", category: "MARKETING", price: 2250, image: "/loja/almofada-equino.jpg",
+    id: "almofada-equino", name: "Almofada Equino", category: "MARKETING", price: 2250, image: "/loja/almofada-equino.jpg", gallery: [`${SULTS}27/WhatsApp_Image_2026-07-16_at_10.19.54.jpeg`],
     variantLabel: "Cor", variants: [{ key: "palomino", label: "Palomino" }, { key: "castanho", label: "Castanho" }],
   },
   { id: "almofada-bia-cell", name: "Almofada BIA CELL", category: "MARKETING", price: 2250, image: "/loja/almofada-bia-cell.jpg" },
   { id: "almofada-mia-cell", name: "Almofada MIA CELL", category: "MARKETING", price: 2250, image: "/loja/almofada-mia-cell.jpg" },
-  { id: "certificado", name: "Certificado de aplicação impresso", category: "APOIO", price: 240, image: "/loja/certificado.jpg", stock: [{ productId: "prod_certificado", qty: 1 }] },
+  { id: "certificado", name: "Certificado de aplicação impresso", category: "APOIO", price: 240, image: "/loja/certificado.jpg", gallery: [`${SULTS}24/Captura_de_tela_2026-06-19_113940.png`], stock: [{ productId: "prod_certificado", qty: 1 }] },
   { id: "embalagem-seringa", name: "Conjunto de embalagem para seringa (10 unidades)", category: "INSUMO", price: 135, image: "/loja/embalagem-seringa.jpg", stock: [{ productId: "prod_embalagem_seringa", qty: 10 }] },
   { id: "ponteira-amarela", name: "Pacote de ponteiras amarelas autoclavadas (6 unidades)", category: "INSUMO", price: 340, image: "/loja/ponteira-amarela.jpg", stock: [{ productId: "prod_ponteira_amarela", qty: 1 }] },
   { id: "ponteira-azul", name: "Pacote de ponteiras azuis autoclavadas (10 unidades)", category: "INSUMO", price: 260, image: "/loja/ponteira-azul.jpg", stock: [{ productId: "prod_ponteira_azul", qty: 1 }] },
-  { id: "folder-cao-gato", name: "Folder institucional de cão e gato impresso", category: "MARKETING", price: 430, image: "/loja/folder-cao-gato.jpg" },
+  { id: "folder-cao-gato", name: "Folder institucional de cão e gato impresso", category: "MARKETING", price: 430, image: "/loja/folder-cao-gato.jpg", gallery: [`${SULTS}19/WhatsApp_Image_2026-07-15_at_21.58.30.jpeg`, `${SULTS}19/WhatsApp_Image_2026-07-15_at_21.59.39.jpeg`] },
   { id: "folder-equino", name: "Folder institucional de equino impresso", category: "MARKETING", price: 430, image: "/loja/folder-equino.jpg" },
   { id: "cateter-16g", name: "Cateter Periférico Intravenoso 16G", category: "INSUMO", price: 455, image: "/loja/cateter-16g.jpg", stock: [{ productId: "prod_cateter_16g", qty: 1 }] },
   {
@@ -91,7 +93,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
     variantLabel: "Espécie dos soros",
     variants: [kit("canino", "Canino", "prod_soro_canino"), kit("felino", "Felino", "prod_soro_felino"), kit("equino", "Equino", "prod_soro_equino")],
   },
-  { id: "caixa-isopor", name: "Caixa de isopor personalizada", category: "INSUMO", price: 940, image: "/loja/caixa-isopor.jpg", stock: [{ productId: "prod_caixa_isopor", qty: 1 }] },
+  { id: "caixa-isopor", name: "Caixa de isopor personalizada", category: "INSUMO", price: 940, image: "/loja/caixa-isopor.jpg", gallery: [`${SULTS}4/WhatsApp_Image_2026-01-12_at_13.43.42.jpeg`], stock: [{ productId: "prod_caixa_isopor", qty: 1 }] },
   { id: "equipo", name: "Equipo fotoprotetor", category: "INSUMO", price: 760, image: "/loja/equipo.jpg", stock: [{ productId: "prod_equipo_fotoprotetor", qty: 1 }] },
   { id: "ringer", name: "Ringer com lactato 250ml", category: "INSUMO", price: 900, image: "/loja/ringer.jpg", stock: [{ productId: "prod_ringer_lactato", qty: 1 }] },
 ];
