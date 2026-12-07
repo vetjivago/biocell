@@ -35,7 +35,7 @@ export default function NewOrderForm({
   const set = (field: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm((f) => ({ ...f, [field]: e.target.value }));
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent, allowDuplicate = false) {
     e.preventDefault();
     setSaving(true);
     setError("");
@@ -45,6 +45,7 @@ export default function NewOrderForm({
       body: JSON.stringify({
         patientId,
         serialNumber: form.serialNumber,
+        allowDuplicate,
         clinic: form.clinic, city: form.city, disease: form.disease, diagnosisTime: form.diagnosisTime,
         application: {
           date: form.date || null, veterinarian: form.veterinarian, financial: form.financial, technicalNotes: form.technicalNotes,
@@ -53,6 +54,12 @@ export default function NewOrderForm({
       }),
     });
     const data = await res.json().catch(() => ({}));
+    if (res.status === 409 && data.duplicate && !allowDuplicate) {
+      setSaving(false);
+      if (confirm(data.error)) return handleSubmit(e, true);
+      setError(data.error.replace(/ Salvar repetido mesmo assim\?$/, ""));
+      return;
+    }
     if (!res.ok) {
       setError(data.error || "Erro ao abrir a ordem de serviço");
       setSaving(false);

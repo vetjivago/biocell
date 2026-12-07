@@ -3,9 +3,9 @@ import { getSession } from "@/lib/auth";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { APP_STATUS, ORDER_STATUS, canDeleteOrder, canFillOrderRecord, canSendToLab, getAccessibleOrder, orderStatus, parseChecklist } from "@/lib/service-orders";
+import { APP_STATUS, ORDER_STATUS, canDeleteOrder, canEditSerial, ordersWithSerial, canFillOrderRecord, canSendToLab, getAccessibleOrder, orderStatus, parseChecklist } from "@/lib/service-orders";
 import PrintButton from "../../pacientes/[id]/geral/PrintButton";
-import { AddApplication, ApplicationActions, Checklist, DeleteOrderButton } from "./OrderActions";
+import { AddApplication, ApplicationActions, Checklist, DeleteOrderButton, EditSerial } from "./OrderActions";
 
 const tz = { timeZone: "America/Sao_Paulo" } as const;
 // Datas de aplicação são só dia (gravadas à meia-noite UTC)
@@ -46,6 +46,7 @@ export default async function OrdemPage({ params }: { params: Promise<{ id: stri
   const now = new Date().toLocaleString("pt-BR", { ...tz, dateStyle: "short", timeStyle: "short" });
   const nextNumber = (order.applications.at(-1)?.number || 0) + 1;
   // Sem nenhum prontuário preenchido a OS ainda pode ser apagada
+  const sameSerial = await ordersWithSerial(order.serialNumber, order.id);
   const canDelete = canDeleteOrder(session, order) && !order.applications.some((a) => a.status === "DONE" || a.medicalRecordId);
 
   return (
@@ -92,7 +93,18 @@ export default async function OrdemPage({ params }: { params: Promise<{ id: stri
         </div>
 
         <h1 className="text-2xl font-bold text-blue-700 text-center mt-6">ORDEM DE SERVIÇO - HALÓGENA</h1>
-        <p className="text-lg font-bold text-blue-700 text-center">Nº DE SÉRIE: {order.serialNumber}</p>
+        <div className="text-lg font-bold text-blue-700 text-center">
+          Nº DE SÉRIE: {order.serialNumber}
+          {canEditSerial(session) && <EditSerial orderId={order.id} serialNumber={order.serialNumber} />}
+        </div>
+        {sameSerial.length > 0 && (
+          <p className="mt-2 text-sm text-center text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 print:hidden">
+            Nº de série repetido: também usado na OS de{" "}
+            {sameSerial.map((o, i) => (
+              <span key={o.id}>{i > 0 && ", "}<Link href={`/ordens-servico/${o.id}`} className="font-medium underline">{o.patient.name}</Link></span>
+            ))}. Corrija uma delas quando terminar de reorganizar a numeração.
+          </p>
+        )}
 
         {order.applications.map((a, i) => {
           const as = APP_STATUS[a.status] || APP_STATUS.OPEN;

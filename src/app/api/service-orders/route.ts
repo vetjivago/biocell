@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { NextRequest } from "next/server";
-import { nextSerial, optDate, optText, prepMissing } from "@/lib/service-orders";
+import { duplicateMessage, nextSerial, optDate, optText, ordersWithSerial, prepMissing } from "@/lib/service-orders";
 import { hasRole } from "@/lib/roles";
 
 // Sugestão do próximo nº de série
@@ -34,8 +34,9 @@ export async function POST(request: NextRequest) {
   if (!patient.unit.serviceOrderEnabled) {
     return Response.json({ error: "Ordem de serviço não habilitada para esta unidade" }, { status: 403 });
   }
-  if (await prisma.serviceOrder.findUnique({ where: { serialNumber } })) {
-    return Response.json({ error: `O nº de série ${serialNumber} já está em uso` }, { status: 409 });
+  const others = await ordersWithSerial(serialNumber);
+  if (others.length && body.allowDuplicate !== true) {
+    return Response.json({ error: duplicateMessage(serialNumber, others), duplicate: true }, { status: 409 });
   }
 
   const app = body.application || {};

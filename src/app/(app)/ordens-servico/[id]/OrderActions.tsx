@@ -330,3 +330,53 @@ export function DeleteOrderButton({ orderId, serialNumber }: { orderId: string; 
     </button>
   );
 }
+
+// Corrige o nº de série da OS. Repetir é permitido (para reorganizar a numeração do ano),
+// mas só depois de confirmar o aviso — a OS repetida fica marcada até ser corrigida
+export function EditSerial({ orderId, serialNumber }: { orderId: string; serialNumber: string }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState(serialNumber);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function save(allowDuplicate = false): Promise<void> {
+    setBusy(true);
+    setError("");
+    const res = await fetch(`/api/service-orders/${orderId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ serialNumber: value, allowDuplicate }),
+    });
+    const data = await res.json().catch(() => ({}));
+    setBusy(false);
+    if (res.status === 409 && data.duplicate && !allowDuplicate) {
+      if (confirm(data.error)) return save(true);
+      return setError(String(data.error).replace(/ Salvar repetido mesmo assim\?$/, ""));
+    }
+    if (!res.ok) return setError(data.error || "Erro ao salvar");
+    setOpen(false);
+    router.refresh();
+  }
+
+  if (!open) {
+    return (
+      <button type="button" onClick={() => { setValue(serialNumber); setOpen(true); }}
+        className="inline-flex items-center gap-1 text-xs font-normal text-primary hover:underline print:hidden ml-2 align-middle">
+        <Pencil size={12} /> Alterar
+      </button>
+    );
+  }
+  return (
+    <div className="mt-2 flex flex-col items-center gap-2 print:hidden">
+      <div className="flex items-center gap-2">
+        <input value={value} onChange={(e) => setValue(e.target.value)} autoFocus placeholder="02.078.26"
+          className="border border-gray-300 rounded-lg px-3 py-1.5 text-sm font-mono w-36 text-gray-900" />
+        <button type="button" onClick={() => save()} disabled={busy || !value.trim()}
+          className="px-3 py-1.5 bg-primary text-white rounded-lg text-sm disabled:opacity-50">{busy ? "Salvando..." : "Salvar"}</button>
+        <button type="button" onClick={() => { setOpen(false); setError(""); }} className="px-3 py-1.5 text-sm text-gray-600 hover:text-gray-900">Cancelar</button>
+      </div>
+      {error && <p className="text-sm font-normal text-red-600">{error}</p>}
+    </div>
+  );
+}

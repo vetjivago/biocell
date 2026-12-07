@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { NextRequest } from "next/server";
-import { CHECKLIST_TERMS, canDeleteOrder, getAccessibleOrder, optText, parseChecklist, resolveOrderAlerts } from "@/lib/service-orders";
+import { CHECKLIST_TERMS, canDeleteOrder, canEditSerial, duplicateMessage, getAccessibleOrder, optText, ordersWithSerial, parseChecklist, resolveOrderAlerts } from "@/lib/service-orders";
 import { hasRole } from "@/lib/roles";
 
 // Edita dados gerais da OS, o checklist ("solicitado") ou cancela
@@ -28,6 +28,18 @@ export async function PATCH(
     }
     data.checklist = JSON.stringify(current);
   }
+  if (body.serialNumber !== undefined) {
+    if (!canEditSerial(session)) return Response.json({ error: "Só o gestor da unidade ou a matriz podem alterar o nº de série" }, { status: 403 });
+    const serialNumber = optText(body.serialNumber, 30);
+    if (!serialNumber) return Response.json({ error: "Informe o nº de série" }, { status: 400 });
+    if (serialNumber !== order.serialNumber) {
+      const others = await ordersWithSerial(serialNumber, id);
+      if (others.length && body.allowDuplicate !== true) {
+        return Response.json({ error: duplicateMessage(serialNumber, others), duplicate: true }, { status: 409 });
+      }
+      data.serialNumber = serialNumber;
+    }
+  }
   if (typeof body.cancelled === "boolean") {
     if (!hasRole(session.role, "ADMIN", "UNIT_MANAGER")) {
       return Response.json({ error: "Só o gestor da unidade ou a matriz podem cancelar" }, { status: 403 });
@@ -42,7 +54,7 @@ export async function PATCH(
     await tx.auditLog.create({
       data: {
         userId: session.id, action: "UPDATE", entity: "ServiceOrder", entityId: id,
-        details: JSON.stringify({ changed: Object.keys(data), before: { clinic: order.clinic, city: order.city, disease: order.disease, diagnosisTime: order.diagnosisTime, checklist: order.checklist, cancelled: order.cancelled } }),
+        details: JSON.stringify({ changed: Object.keys(data), before: { serialNumber: order.serialNumber, clinic: order.clinic, city: order.city, disease: order.disease, diagnosisTime: order.diagnosisTime, checklist: order.checklist, cancelled: order.cancelled } }),
       },
     });
     return u;

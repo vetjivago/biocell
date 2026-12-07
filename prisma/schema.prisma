@@ -507,7 +507,8 @@ model FollowUpContact {
 // Aberta por quem atende; quem prepara as células segue a OS e preenche o prontuário
 model ServiceOrder {
   id            String   @id @default(cuid())
-  serialNumber  String   @unique
+  // Pode repetir de propósito enquanto a numeração é corrigida (o sistema avisa e marca as repetidas)
+  serialNumber  String
   patientId     String
   patient       Patient  @relation(fields: [patientId], references: [id])
   unitId        String
@@ -528,6 +529,8 @@ model ServiceOrder {
 
   @@index([patientId])
   @@index([unitId])
+
+  @@index([serialNumber])
 }
 
 model ServiceOrderApplication {

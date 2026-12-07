@@ -27,6 +27,24 @@ export async function getAccessibleOrder(session: SessionUser, orderId: string) 
   return { order } as const;
 }
 
+// Corrigir o nº de série: matriz e gestor da unidade (os mesmos que podem cancelar a OS)
+export function canEditSerial(session: SessionUser) {
+  return hasRole(session.role, "ADMIN", "UNIT_MANAGER");
+}
+
+// Outras OS com o mesmo nº de série (repetir é permitido durante a correção da numeração, mas sempre com aviso)
+export async function ordersWithSerial(serialNumber: string, exceptId?: string) {
+  return prisma.serviceOrder.findMany({
+    where: { serialNumber, ...(exceptId ? { id: { not: exceptId } } : {}) },
+    select: { id: true, patient: { select: { name: true } } },
+    take: 5,
+  });
+}
+
+export function duplicateMessage(serialNumber: string, others: { patient: { name: string } }[]) {
+  return `O nº de série ${serialNumber} já está em uso (${others.map((o) => o.patient.name).join(", ")}). Salvar repetido mesmo assim?`;
+}
+
 // Texto opcional: string aparada ou null
 export function optText(v: unknown, max = 2000) {
   const s = typeof v === "string" ? v.trim().slice(0, max) : "";

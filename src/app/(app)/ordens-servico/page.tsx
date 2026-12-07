@@ -37,6 +37,11 @@ export default async function OrdensServicoPage({
     take: 200,
   });
 
+  // Nº de série repetido (permitido durante a correção da numeração): marca na lista
+  const dupSerials = new Set(
+    (await prisma.serviceOrder.groupBy({ by: ["serialNumber"], _count: { _all: true } }))
+      .filter((g) => g._count._all > 1).map((g) => g.serialNumber),
+  );
   const rows = orders
     .map((o) => ({ ...o, st: orderStatus(o) }))
     .filter((o) => status === "todas" || (status === "pendentes" ? o.st === "OPEN" || o.st === "IN_PREP" : o.st === status));
@@ -75,6 +80,7 @@ export default async function OrdensServicoPage({
                 <tr key={o.id} className="border-b border-gray-50 hover:bg-gray-50">
                   <td className="px-4 py-3">
                     <Link href={`/ordens-servico/${o.id}`} className="text-sm font-mono text-primary hover:underline">{o.serialNumber}</Link>
+                    {dupSerials.has(o.serialNumber) && <span className="ml-2 px-1.5 py-0.5 rounded text-[11px] font-medium bg-amber-100 text-amber-800">repetido</span>}
                   </td>
                   <td className="px-4 py-3 text-sm">
                     <span className="font-medium text-gray-900">{o.patient.name}</span>

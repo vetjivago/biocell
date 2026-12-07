@@ -108,6 +108,10 @@ async function main() {
     )`);
   await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "PurchaseOrderLine_orderId_idx" ON "PurchaseOrderLine"("orderId")`);
 
+  // Dez/2026: nº de série da OS pode repetir enquanto a numeração do ano é corrigida
+  await prisma.$executeRawUnsafe(`DROP INDEX IF EXISTS "ServiceOrder_serialNumber_key"`);
+  await prisma.$executeRawUnsafe(`CREATE INDEX IF NOT EXISTS "ServiceOrder_serialNumber_idx" ON "ServiceOrder"("serialNumber")`);
+
   // Nov/2026: abertura de OS liberada para os veterinários clínicos de todas as UABCs
   await once("2026-11-os-todas-unidades", async () => {
     const r = await prisma.unit.updateMany({ where: { serviceOrderEnabled: false }, data: { serviceOrderEnabled: true } });
