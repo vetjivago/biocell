@@ -27,9 +27,9 @@ export async function getAccessibleOrder(session: SessionUser, orderId: string) 
   return { order } as const;
 }
 
-// Corrigir o nº de série: matriz e gestor da unidade (os mesmos que podem cancelar a OS)
+// Corrigir o nº de série: matriz, gestor da unidade e veterinário clínico (quem reorganiza a numeração do ano)
 export function canEditSerial(session: SessionUser) {
-  return hasRole(session.role, "ADMIN", "UNIT_MANAGER");
+  return hasRole(session.role, "ADMIN", "UNIT_MANAGER", "PROFESSIONAL");
 }
 
 // Outras OS com o mesmo nº de série (repetir é permitido durante a correção da numeração, mas sempre com aviso)
