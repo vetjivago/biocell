@@ -117,6 +117,23 @@ async function main() {
     const r = await prisma.unit.updateMany({ where: { serviceOrderEnabled: false }, data: { serviceOrderEnabled: true } });
     return `ordem de serviço habilitada em ${r.count} unidade(s)`;
   });
+
+  // Dez/2026: nº de série passa a ser do paciente (tipo SimplesVet). Cada paciente herda o número da OS mais antiga dele.
+  await prisma.$executeRawUnsafe(`ALTER TABLE "Patient" ADD COLUMN IF NOT EXISTS "serialNumber" TEXT`);
+  await once("2026-12-serie-paciente", async () => {
+    const orders = await prisma.serviceOrder.findMany({ select: { patientId: true, serialNumber: true }, orderBy: { createdAt: "asc" } });
+    const firstByPatient = new Map<string, string>();
+    for (const o of orders) if (!firstByPatient.has(o.patientId)) firstByPatient.set(o.patientId, o.serialNumber);
+    const patients = await prisma.patient.findMany({ where: { OR: [{ serialNumber: null }, { serialNumber: "" }] }, select: { id: true } });
+    let n = 0;
+    for (const p of patients) {
+      const serial = firstByPatient.get(p.id);
+      if (!serial) continue;
+      await prisma.patient.update({ where: { id: p.id }, data: { serialNumber: serial } });
+      n++;
+    }
+    return `nº de série copiado da OS para ${n} paciente(s)`;
+  });
 }
 
 main().catch((e) => { console.error(e); process.exit(1); }).finally(() => prisma.$disconnect());

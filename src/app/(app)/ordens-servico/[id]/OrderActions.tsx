@@ -331,9 +331,9 @@ export function DeleteOrderButton({ orderId, serialNumber }: { orderId: string; 
   );
 }
 
-// Corrige o nº de série da OS. Repetir é permitido (para reorganizar a numeração do ano),
-// mas só depois de confirmar o aviso — a OS repetida fica marcada até ser corrigida
-export function EditSerial({ orderId, serialNumber }: { orderId: string; serialNumber: string }) {
+// Corrige o nº de série do paciente (a OS segue ele). Repetir é permitido (para reorganizar a
+// numeração do ano), mas só depois de confirmar o aviso — a repetida fica marcada até ser corrigida
+export function EditSerial({ patientId, serialNumber }: { patientId: string; serialNumber: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState(serialNumber);
@@ -343,7 +343,7 @@ export function EditSerial({ orderId, serialNumber }: { orderId: string; serialN
   async function save(allowDuplicate = false): Promise<void> {
     setBusy(true);
     setError("");
-    const res = await fetch(`/api/service-orders/${orderId}`, {
+    const res = await fetch(`/api/patients/${patientId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ serialNumber: value, allowDuplicate }),
