@@ -29,7 +29,7 @@ export async function PATCH(
     data.checklist = JSON.stringify(current);
   }
   if (body.serialNumber !== undefined) {
-    if (!canEditSerial(session)) return Response.json({ error: "Só o gestor da unidade ou a matriz podem alterar o nº de série" }, { status: 403 });
+    if (!canEditSerial(session)) return Response.json({ error: "Só o veterinário clínico, o gestor da unidade ou a matriz podem alterar o nº de série" }, { status: 403 });
     const serialNumber = optText(body.serialNumber, 30);
     if (!serialNumber) return Response.json({ error: "Informe o nº de série" }, { status: 400 });
     if (serialNumber !== order.serialNumber) {
