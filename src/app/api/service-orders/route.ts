@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { NextRequest } from "next/server";
-import { duplicateMessage, nextSerial, optDate, optText, ordersWithSerial, prepMissing } from "@/lib/service-orders";
+import { nextSerial, optDate, optText, prepMissing } from "@/lib/service-orders";
 import { hasRole } from "@/lib/roles";
 
 // Sugestão do próximo nº de série
@@ -18,9 +18,8 @@ export async function POST(request: NextRequest) {
   if (!session) return Response.json({ error: "Não autorizado" }, { status: 401 });
 
   const body = await request.json();
-  const serialNumber = optText(body.serialNumber, 30);
-  if (!body.patientId || !serialNumber) {
-    return Response.json({ error: "Paciente e nº de série são obrigatórios" }, { status: 400 });
+  if (!body.patientId) {
+    return Response.json({ error: "Informe o paciente" }, { status: 400 });
   }
 
   const patient = await prisma.patient.findUnique({
@@ -34,9 +33,13 @@ export async function POST(request: NextRequest) {
   if (!patient.unit.serviceOrderEnabled) {
     return Response.json({ error: "Ordem de serviço não habilitada para esta unidade" }, { status: 403 });
   }
-  const others = await ordersWithSerial(serialNumber);
-  if (others.length && body.allowDuplicate !== true) {
-    return Response.json({ error: duplicateMessage(serialNumber, others), duplicate: true }, { status: 409 });
+
+  // O nº de série é do paciente; a OS segue ele. Se o paciente ainda não tem número, gera o próximo e grava no cadastro.
+  let serialNumber = (patient.serialNumber || "").trim();
+  if (!serialNumber) {
+    const serials = await prisma.patient.findMany({ where: { serialNumber: { not: null } }, select: { serialNumber: true } });
+    serialNumber = nextSerial(serials.map((p) => p.serialNumber!).filter(Boolean));
+    await prisma.patient.update({ where: { id: patient.id }, data: { serialNumber } });
   }
 
   const app = body.application || {};

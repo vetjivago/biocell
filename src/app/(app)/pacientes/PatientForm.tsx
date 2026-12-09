@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 export interface PatientFormValues {
   unitId: string;
   name: string;
+  serialNumber: string;
   species: string;
   breed: string;
   sex: string;
@@ -24,14 +25,14 @@ export interface PatientFormValues {
 }
 
 export const EMPTY_PATIENT: PatientFormValues = {
-  unitId: "", name: "", species: "Canino", breed: "", sex: "", neutered: false, coat: "", birthDate: "",
+  unitId: "", name: "", serialNumber: "", species: "Canino", breed: "", sex: "", neutered: false, coat: "", birthDate: "",
   weight: "", microchip: "", ownerName: "", ownerPhone: "", ownerEmail: "", ownerAddress: "", ownerCpf: "", veterinarian: "", clinic: "",
 };
 
 const input = "w-full px-3 py-2 border border-gray-300 rounded-lg text-sm";
 const label = "block text-sm font-medium text-gray-700 mb-1";
 
-export default function PatientForm({ patientId, initial }: { patientId?: string; initial: PatientFormValues }) {
+export default function PatientForm({ patientId, initial, canEditSerial = false }: { patientId?: string; initial: PatientFormValues; canEditSerial?: boolean }) {
   const router = useRouter();
   const isEdit = !!patientId;
   const [units, setUnits] = useState<{ id: string; name: string }[]>([]);
@@ -50,7 +51,7 @@ export default function PatientForm({ patientId, initial }: { patientId?: string
   const set = (field: keyof PatientFormValues) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm((f) => ({ ...f, [field]: e.target.type === "checkbox" ? (e.target as HTMLInputElement).checked : e.target.value }));
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent, allowDuplicate = false) {
     e.preventDefault();
     setLoading(true);
     setError("");
@@ -58,9 +59,15 @@ export default function PatientForm({ patientId, initial }: { patientId?: string
     const res = await fetch(isEdit ? `/api/patients/${patientId}` : "/api/patients", {
       method: isEdit ? "PATCH" : "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...rest, ...(isEdit ? {} : { unitId }), birthDate: form.birthDate || null, weight: form.weight || null }),
+      body: JSON.stringify({ ...rest, ...(isEdit ? {} : { unitId }), birthDate: form.birthDate || null, weight: form.weight || null, allowDuplicate }),
     });
     const data = await res.json().catch(() => ({}));
+    if (res.status === 409 && data.duplicate && !allowDuplicate) {
+      setLoading(false);
+      if (confirm(data.error)) return handleSubmit(e, true);
+      setError(String(data.error).replace(/ Salvar repetido mesmo assim\?$/, ""));
+      return;
+    }
     if (!res.ok) {
       setError(data.error || "Erro ao salvar paciente");
       setLoading(false);
@@ -74,6 +81,14 @@ export default function PatientForm({ patientId, initial }: { patientId?: string
     <form onSubmit={handleSubmit} className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 space-y-4">
       <h3 className="font-medium text-gray-800 text-sm">Animal</h3>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="sm:col-span-2 sm:w-1/2">
+          <label className={label}>Nº de série</label>
+          <input value={form.serialNumber} onChange={set("serialNumber")} disabled={!canEditSerial}
+            className={`${input} font-mono disabled:bg-gray-50 disabled:text-gray-500`} placeholder="02.078.26" />
+          <p className="text-xs text-gray-400 mt-1">
+            {isEdit ? "Nº do animal (a OS segue este número)." : "Sugerido o próximo da sequência; pode alterar."}
+          </p>
+        </div>
         <div><label className={label}>Nome do animal *</label><input required value={form.name} onChange={set("name")} className={input} /></div>
         <div>
           <label className={label}>Espécie *</label>

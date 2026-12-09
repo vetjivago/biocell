@@ -3,6 +3,8 @@ import { getSession } from "@/lib/auth";
 import { NextRequest } from "next/server";
 import { canAccessUnit } from "@/lib/patient-search";
 import { parsePatientFields } from "@/lib/patient-fields";
+import { canEditSerial } from "@/lib/service-orders";
+import { patientDuplicateMessage, patientsWithSerial } from "@/lib/patient-serial";
 
 export async function GET(
   _request: NextRequest,
@@ -104,12 +106,33 @@ export async function PATCH(
   if (!patient) return Response.json({ error: "Paciente não encontrado" }, { status: 404 });
   if (!canAccessUnit(session, patient.unitId)) return Response.json({ error: "Sem permissão" }, { status: 403 });
 
-  const parsed = parsePatientFields(await request.json(), { partial: true });
+  const body = await request.json();
+  const parsed = parsePatientFields(body, { partial: true });
   if ("error" in parsed) return Response.json({ error: parsed.error }, { status: 400 });
+  const data = parsed.data as Record<string, unknown>;
+
+  // Nº de série: só quem pode corrigir a numeração; pode repetir com aviso. Ao mudar, as OSs do paciente seguem o novo número.
+  let serialChanged = false;
+  if (body.serialNumber !== undefined) {
+    if (!canEditSerial(session)) {
+      return Response.json({ error: "Só o veterinário clínico, o gestor da unidade ou a matriz podem alterar o nº de série" }, { status: 403 });
+    }
+    const s = String(body.serialNumber ?? "").trim().slice(0, 30);
+    if (s && s !== patient.serialNumber) {
+      const others = await patientsWithSerial(s, id);
+      if (others.length && body.allowDuplicate !== true) {
+        return Response.json({ error: patientDuplicateMessage(s, others), duplicate: true }, { status: 409 });
+      }
+      data.serialNumber = s;
+      serialChanged = true;
+    }
+  }
 
   const updated = await prisma.$transaction(async (tx) => {
-    const u = await tx.patient.update({ where: { id }, data: parsed.data });
-    const before = Object.fromEntries(Object.keys(parsed.data).map((k) => [k, (patient as Record<string, unknown>)[k]]));
+    const u = await tx.patient.update({ where: { id }, data });
+    // A OS segue o paciente: espelha o novo nº de série em todas as OSs dele
+    if (serialChanged) await tx.serviceOrder.updateMany({ where: { patientId: id }, data: { serialNumber: data.serialNumber as string } });
+    const before = Object.fromEntries(Object.keys(data).map((k) => [k, (patient as Record<string, unknown>)[k]]));
     await tx.auditLog.create({
       data: { userId: session.id, action: "UPDATE", entity: "Patient", entityId: id, details: JSON.stringify({ before }) },
     });

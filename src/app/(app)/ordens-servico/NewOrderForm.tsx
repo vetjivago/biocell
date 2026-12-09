@@ -9,15 +9,14 @@ const input = "w-full px-3 py-2 border border-gray-300 rounded-lg text-sm";
 const label = "block text-sm font-medium text-gray-700 mb-1";
 
 export default function NewOrderForm({
-  patientId, suggestedSerial, defaults,
+  patientId, patientSerial, defaults,
 }: {
   patientId: string;
-  suggestedSerial: string;
+  patientSerial: string;
   defaults: { veterinarian: string; clinic: string; city: string; disease: string };
 }) {
   const router = useRouter();
   const [form, setForm] = useState({
-    serialNumber: suggestedSerial,
     clinic: defaults.clinic,
     city: defaults.city,
     disease: defaults.disease,
@@ -35,7 +34,7 @@ export default function NewOrderForm({
   const set = (field: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
     setForm((f) => ({ ...f, [field]: e.target.value }));
 
-  async function handleSubmit(e: React.FormEvent, allowDuplicate = false) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
     setError("");
@@ -44,8 +43,6 @@ export default function NewOrderForm({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         patientId,
-        serialNumber: form.serialNumber,
-        allowDuplicate,
         clinic: form.clinic, city: form.city, disease: form.disease, diagnosisTime: form.diagnosisTime,
         application: {
           date: form.date || null, veterinarian: form.veterinarian, financial: form.financial, technicalNotes: form.technicalNotes,
@@ -54,12 +51,6 @@ export default function NewOrderForm({
       }),
     });
     const data = await res.json().catch(() => ({}));
-    if (res.status === 409 && data.duplicate && !allowDuplicate) {
-      setSaving(false);
-      if (confirm(data.error)) return handleSubmit(e, true);
-      setError(data.error.replace(/ Salvar repetido mesmo assim\?$/, ""));
-      return;
-    }
     if (!res.ok) {
       setError(data.error || "Erro ao abrir a ordem de serviço");
       setSaving(false);
@@ -73,9 +64,11 @@ export default function NewOrderForm({
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 space-y-4">
         <div className="sm:w-1/2">
-          <label className={label}>Nº de série *</label>
-          <input required value={form.serialNumber} onChange={set("serialNumber")} className={`${input} font-mono`} placeholder="02.078.26" />
-          <p className="text-xs text-gray-400 mt-1">Sugerido o próximo da sequência; pode alterar.</p>
+          <label className={label}>Nº de série</label>
+          <p className="px-3 py-2 border border-gray-200 bg-gray-50 rounded-lg text-sm font-mono text-gray-700">
+            {patientSerial || "— será gerado ao abrir —"}
+          </p>
+          <p className="text-xs text-gray-400 mt-1">Vem do cadastro do paciente. Para alterar, edite o cadastro.</p>
         </div>
       </div>
 

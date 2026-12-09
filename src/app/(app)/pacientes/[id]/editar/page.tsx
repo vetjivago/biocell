@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import PatientForm from "../../PatientForm";
 import { hasRole } from "@/lib/roles";
+import { canEditSerial } from "@/lib/service-orders";
 
 export default async function EditarPacientePage({ params }: { params: Promise<{ id: string }> }) {
   const session = await getSession();
@@ -22,8 +23,9 @@ export default async function EditarPacientePage({ params }: { params: Promise<{
       <h1 className="text-2xl font-bold text-gray-900 mb-6">Editar cadastro – {p.name}</h1>
       <PatientForm
         patientId={id}
+        canEditSerial={canEditSerial(session)}
         initial={{
-          unitId: p.unitId, name: p.name, species: p.species, breed: p.breed || "", sex: p.sex || "",
+          unitId: p.unitId, name: p.name, serialNumber: p.serialNumber || "", species: p.species, breed: p.breed || "", sex: p.sex || "",
           neutered: p.neutered, coat: p.coat || "", birthDate: p.birthDate ? p.birthDate.toISOString().slice(0, 10) : "",
           weight: p.weight?.toString().replace(".", ",") || "", microchip: p.microchip || "",
           ownerName: p.ownerName, ownerPhone: p.ownerPhone || "", ownerEmail: p.ownerEmail || "",

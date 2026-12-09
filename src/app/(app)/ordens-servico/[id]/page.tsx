@@ -95,7 +95,7 @@ export default async function OrdemPage({ params }: { params: Promise<{ id: stri
         <h1 className="text-2xl font-bold text-blue-700 text-center mt-6">ORDEM DE SERVIÇO - HALÓGENA</h1>
         <div className="text-lg font-bold text-blue-700 text-center">
           Nº DE SÉRIE: {order.serialNumber}
-          {canEditSerial(session) && <EditSerial orderId={order.id} serialNumber={order.serialNumber} />}
+          {canEditSerial(session) && <EditSerial patientId={order.patientId} serialNumber={order.serialNumber} />}
         </div>
         {sameSerial.length > 0 && (
           <p className="mt-2 text-sm text-center text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 print:hidden">

@@ -4,6 +4,8 @@ import { NextRequest } from "next/server";
 import { parseSearchField, patientSearchWhere } from "@/lib/patient-search";
 import { parsePatientFields } from "@/lib/patient-fields";
 import { hasRole } from "@/lib/roles";
+import { canEditSerial } from "@/lib/service-orders";
+import { patientDuplicateMessage, patientsWithSerial } from "@/lib/patient-serial";
 
 export async function GET(request: NextRequest) {
   const session = await getSession();
@@ -34,8 +36,20 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: "Sem permissão para esta unidade" }, { status: 403 });
   }
 
+  // Nº de série (só quem pode corrigir a numeração); pode repetir com aviso durante a correção do ano
+  let serialNumber: string | null = null;
+  if (canEditSerial(session) && typeof body.serialNumber === "string") {
+    serialNumber = body.serialNumber.trim().slice(0, 30) || null;
+    if (serialNumber) {
+      const others = await patientsWithSerial(serialNumber);
+      if (others.length && body.allowDuplicate !== true) {
+        return Response.json({ error: patientDuplicateMessage(serialNumber, others), duplicate: true }, { status: 409 });
+      }
+    }
+  }
+
   const patient = await prisma.patient.create({
-    data: { ...(parsed.data as { name: string; species: string; ownerName: string }), unitId },
+    data: { ...(parsed.data as { name: string; species: string; ownerName: string }), unitId, ...(serialNumber ? { serialNumber } : {}) },
   });
   const { name, species } = patient;
 

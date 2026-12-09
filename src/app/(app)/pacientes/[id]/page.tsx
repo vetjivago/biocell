@@ -246,6 +246,7 @@ export default async function PacienteDetailPage({
           <div className="min-w-0">
             <p className="text-xs uppercase tracking-wide text-gray-400">Animal</p>
             <h1 className="text-2xl font-bold text-gray-900">{patient.name}</h1>
+            {patient.serialNumber && <p className="text-sm font-mono text-gray-500">Nº de série: {patient.serialNumber}</p>}
             <div className="mt-1 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5 text-sm text-gray-600">
               <p>{[patient.species, patient.breed, patient.coat].filter(Boolean).join(", ")}</p>
               <p>
