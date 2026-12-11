@@ -65,8 +65,7 @@ export const STORE_PRODUCTS: StoreProduct[] = [
   { id: "folder-cao-gato", name: "Folder institucional de cão e gato impresso", category: "MARKETING", price: 430, image: "/loja/folder-cao-gato.jpg", gallery: [`${SULTS}19/WhatsApp_Image_2026-07-15_at_21.58.30.jpeg`, `${SULTS}19/WhatsApp_Image_2026-07-15_at_21.59.39.jpeg`] },
   { id: "folder-equino", name: "Folder institucional de equino impresso", category: "MARKETING", price: 430, image: "/loja/folder-equino.jpg" },
   { id: "cateter-16g", name: "Cateter Periférico Intravenoso 16G", category: "INSUMO", price: 455, image: "/loja/cateter-16g.jpg", stock: [{ productId: "prod_cateter_16g", qty: 1 }] },
-  // Foto pendente: colocar em /public/loja/tubo-falcon-15ml.jpg e setar image. Até lá a vitrine mostra placeholder.
-  { id: "tubo-falcon-15ml", name: "Tubo Falcon 15ml", category: "INSUMO", price: 350, stock: [{ productId: "prod_tubo_centrifugacao", qty: 1 }] },
+  { id: "tubo-falcon-15ml", name: "Tubo Falcon 15ml", category: "INSUMO", price: 350, image: "/loja/tubo-falcon-15ml.jpg", stock: [{ productId: "prod_tubo_centrifugacao", qty: 1 }] },
   {
     id: "aliquota-soro", name: "Alíquota para meios (Soro animal)", category: "INSUMO", price: 500, image: "/loja/aliquota-soro.jpg",
     variantLabel: "Espécies",
