@@ -4,12 +4,12 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, Loader2, PackageX, X } from "lucide-react";
 import { compressImage } from "@/lib/compress-image";
-import { LOSS_CAUSES, MAX_LOSS_PHOTOS } from "@/lib/stock-loss";
+import { LOSS_CAUSES, LOSS_CAUSES_INSUMO, LOSS_PHOTO_CATEGORY, MAX_LOSS_PHOTOS } from "@/lib/stock-loss";
 
 const field = "w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary focus:border-primary";
 
 // Baixa por perda: palheta que estourou/quebrou. Tira do saldo do lote e guarda a foto (obrigatória)
-export default function LossButton({ unitId, unitName, batchId, productName, batchLabel, balance, unitLabel }: {
+export default function LossButton({ unitId, unitName, batchId, productName, batchLabel, balance, unitLabel, category }: {
   unitId: string;
   unitName: string;
   batchId: string;
@@ -17,11 +17,15 @@ export default function LossButton({ unitId, unitName, batchId, productName, bat
   batchLabel: string | null;
   balance: number;
   unitLabel: string;
+  category: string;
 }) {
   const router = useRouter();
+  // Palheta (célula) exige foto; meio/soro/material não, e têm motivos sem termos de palheta.
+  const isPalheta = category === LOSS_PHOTO_CATEGORY;
+  const causes = isPalheta ? LOSS_CAUSES : LOSS_CAUSES_INSUMO;
   const [open, setOpen] = useState(false);
   const [quantity, setQuantity] = useState("1");
-  const [cause, setCause] = useState<string>(LOSS_CAUSES[0]);
+  const [cause, setCause] = useState<string>(causes[0]);
   const [notes, setNotes] = useState("");
   const [photos, setPhotos] = useState<{ file: File; url: string }[]>([]);
   const [busy, setBusy] = useState(false);
@@ -31,7 +35,7 @@ export default function LossButton({ unitId, unitName, batchId, productName, bat
     photos.forEach((p) => URL.revokeObjectURL(p.url)); // libera as prévias
     setOpen(false);
     setQuantity("1");
-    setCause(LOSS_CAUSES[0]);
+    setCause(causes[0]);
     setNotes("");
     setPhotos([]);
     setError("");
@@ -57,7 +61,7 @@ export default function LossButton({ unitId, unitName, batchId, productName, bat
     if (!(qty > 0)) return setError("Informe a quantidade perdida");
     if (qty > balance) return setError(`O lote só tem ${balance} ${unitLabel} nesta unidade`);
     if (cause === "Outro" && !notes.trim()) return setError("Descreva o que aconteceu");
-    if (photos.length === 0) return setError("Anexe a foto da palheta quebrada");
+    if (isPalheta && photos.length === 0) return setError("Anexe a foto da palheta quebrada");
 
     const body = new FormData();
     body.append("unitId", unitId);
@@ -105,7 +109,7 @@ export default function LossButton({ unitId, unitName, batchId, productName, bat
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Motivo</label>
                 <select value={cause} onChange={(e) => setCause(e.target.value)} className={field}>
-                  {LOSS_CAUSES.map((c) => <option key={c} value={c}>{c}</option>)}
+                  {causes.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
               </div>
             </div>
@@ -114,7 +118,7 @@ export default function LossButton({ unitId, unitName, batchId, productName, bat
             <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} maxLength={300}
               placeholder="Ex: estourou ao descongelar para a aplicação do paciente X" className={`${field} mb-3`} />
 
-            <p className="text-sm font-medium text-gray-700 mb-1">Foto da palheta quebrada</p>
+            <p className="text-sm font-medium text-gray-700 mb-1">{isPalheta ? "Foto da palheta quebrada" : "Foto (opcional)"}</p>
             <div className="flex flex-wrap gap-2 mb-1">
               {photos.map((p, i) => (
                 <div key={p.url} className="relative w-20 h-20 rounded-lg overflow-hidden border border-gray-200">
@@ -132,7 +136,7 @@ export default function LossButton({ unitId, unitName, batchId, productName, bat
                 </label>
               )}
             </div>
-            <p className="text-xs text-gray-400 mb-4">Obrigatória. No celular, dá para tirar a foto na hora. Até {MAX_LOSS_PHOTOS} fotos.</p>
+            <p className="text-xs text-gray-400 mb-4">{isPalheta ? "Obrigatória" : "Opcional"}. No celular, dá para tirar a foto na hora. Até {MAX_LOSS_PHOTOS} fotos.</p>
 
             {error && <p className="text-sm text-red-600 mb-3">{error}</p>}
 

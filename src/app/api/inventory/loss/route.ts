@@ -3,7 +3,7 @@ import { canRegisterLoss, seesAllUnits } from "@/lib/roles";
 import { getSession } from "@/lib/auth";
 import { NextRequest } from "next/server";
 import { MAX_ATTACHMENT_BYTES } from "@/lib/clinical-types";
-import { LOSS_CAUSES, LOSS_TYPE, MAX_LOSS_PHOTOS } from "@/lib/stock-loss";
+import { LOSS_CAUSES, LOSS_TYPE, MAX_LOSS_PHOTOS, LOSS_PHOTO_CATEGORY } from "@/lib/stock-loss";
 import { syncLowStockAlert } from "@/lib/stock-alerts";
 
 // Baixa por perda (palheta estourada/quebrada): tira do saldo do lote e guarda a foto junto.
@@ -30,16 +30,18 @@ export async function POST(request: NextRequest) {
   if (!(LOSS_CAUSES as readonly string[]).includes(cause)) return Response.json({ error: "Escolha o motivo" }, { status: 400 });
   if (cause === "Outro" && !notes) return Response.json({ error: "Descreva o que aconteceu" }, { status: 400 });
 
+  const batch = await prisma.cellBatch.findUnique({ where: { id: batchId }, select: { id: true, product: { select: { category: true } } } });
+  if (!batch) return Response.json({ error: "Lote não encontrado" }, { status: 404 });
+  const photoRequired = batch.product.category === LOSS_PHOTO_CATEGORY;
+
+  // Foto obrigatória só para palheta (célula); para meio/soro/material é opcional, mas se vier é validada.
   const files = form.getAll("file").filter((f): f is File => f instanceof File && f.size > 0);
-  if (files.length === 0) return Response.json({ error: "Anexe a foto da palheta quebrada" }, { status: 400 });
+  if (photoRequired && files.length === 0) return Response.json({ error: "Anexe a foto da palheta quebrada" }, { status: 400 });
   if (files.length > MAX_LOSS_PHOTOS) return Response.json({ error: `Envie no máximo ${MAX_LOSS_PHOTOS} fotos` }, { status: 400 });
   if (files.some((f) => !(f.type || "").startsWith("image/"))) return Response.json({ error: "A foto precisa ser uma imagem" }, { status: 415 });
   if (files.reduce((t, f) => t + f.size, 0) > MAX_ATTACHMENT_BYTES) {
     return Response.json({ error: `Fotos muito grandes (máx. ${MAX_ATTACHMENT_BYTES / 1024 / 1024} MB no total)` }, { status: 413 });
   }
-
-  const batch = await prisma.cellBatch.findUnique({ where: { id: batchId }, select: { id: true } });
-  if (!batch) return Response.json({ error: "Lote não encontrado" }, { status: 404 });
 
   const photos = await Promise.all(files.map(async (f) => ({
     fileName: f.name.slice(0, 200) || "foto",
