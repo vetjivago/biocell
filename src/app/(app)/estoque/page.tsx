@@ -8,6 +8,7 @@ import type { Prisma } from "@prisma/client";
 import SupplyForm from "./SupplyForm";
 import ReverseButton from "./ReverseButton";
 import LossButton from "./LossButton";
+import AdjustButton from "./AdjustButton";
 import AutoSubmitSelect from "./AutoSubmitSelect";
 import { CELL_PRODUCTS, NO_LOT, cellLabel, isTraining } from "@/lib/products";
 import { canTraceBatches } from "@/lib/batch-trace";
@@ -311,10 +312,15 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
                           </td>
                           {canLoss && (
                             <td className="px-4 py-2.5 text-right">
-                              <LossButton unitId={u.id} unitName={u.name} batchId={s.batchId} productName={s.productName}
-                                batchLabel={s.batchNumber === NO_LOT ? null : s.batchNumber} balance={s.balance}
-                                category={s.category}
-                                unitLabel={s.category === "CELULAS" ? "palhetas" : "un."} />
+                              <div className="inline-flex items-center justify-end gap-1.5">
+                                <AdjustButton unitId={u.id} unitName={u.name} batchId={s.batchId} productName={s.productName}
+                                  batchLabel={s.batchNumber === NO_LOT ? null : s.batchNumber} balance={s.balance}
+                                  unitLabel={s.category === "CELULAS" ? "palhetas" : "un."} />
+                                <LossButton unitId={u.id} unitName={u.name} batchId={s.batchId} productName={s.productName}
+                                  batchLabel={s.batchNumber === NO_LOT ? null : s.batchNumber} balance={s.balance}
+                                  category={s.category}
+                                  unitLabel={s.category === "CELULAS" ? "palhetas" : "un."} />
+                              </div>
                             </td>
                           )}
                         </tr>
@@ -322,7 +328,7 @@ export default async function EstoquePage({ searchParams }: { searchParams: Prom
                     })}
                   </tbody>
                 </table>
-                {canLoss && <p className="px-4 py-2 text-xs text-gray-400">Perda no lote? Use o botão Dar baixa. Para palheta a foto é obrigatória; para meio, soro e material é opcional.</p>}
+                {canLoss && <p className="px-4 py-2 text-xs text-gray-400">Saldo não bateu? Use Ajustar para acertar a quantidade (sem foto). Perda de palheta/insumo? Use Dar baixa — foto só é obrigatória para palheta.</p>}
                 {u.low && <p className="px-4 py-2 text-xs text-red-600 bg-red-50">Abaixo do mínimo da unidade ({u.min} palhetas).</p>}
               </div>
             </details>
