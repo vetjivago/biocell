@@ -12,7 +12,7 @@ export async function GET() {
   return Response.json({ nextSerial: nextSerial(last.map((o) => o.serialNumber)) });
 }
 
-// Abre a OS com a 1ª aplicação
+// Abre a OS com a aplicação selecionada
 export async function POST(request: NextRequest) {
   const session = await getSession();
   if (!session) return Response.json({ error: "Não autorizado" }, { status: 401 });
@@ -34,6 +34,17 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: "Ordem de serviço não habilitada para esta unidade" }, { status: 403 });
   }
 
+  const app = body.application || {};
+  // Formulários antigos não enviavam o número e abriam a OS na 1ª aplicação.
+  const number = app.number === undefined ? 1 : app.number;
+  if (number !== 1 && number !== 2 && number !== 3) {
+    return Response.json({ error: "Selecione a 1ª, 2ª ou 3ª aplicação" }, { status: 400 });
+  }
+  const missing = prepMissing(app);
+  if (missing) return Response.json({ error: missing }, { status: 400 });
+  const date = optDate(app.date);
+  if (date === "invalid") return Response.json({ error: "Data da aplicação inválida" }, { status: 400 });
+
   // O nº de série é do paciente; a OS segue ele. Se o paciente ainda não tem número, gera o próximo e grava no cadastro.
   let serialNumber = (patient.serialNumber || "").trim();
   if (!serialNumber) {
@@ -41,12 +52,6 @@ export async function POST(request: NextRequest) {
     serialNumber = nextSerial(serials.map((p) => p.serialNumber!).filter(Boolean));
     await prisma.patient.update({ where: { id: patient.id }, data: { serialNumber } });
   }
-
-  const app = body.application || {};
-  const missing = prepMissing(app);
-  if (missing) return Response.json({ error: missing }, { status: 400 });
-  const date = optDate(app.date);
-  if (date === "invalid") return Response.json({ error: "Data da aplicação inválida" }, { status: 400 });
 
   const order = await prisma.$transaction(async (tx) => {
     const created = await tx.serviceOrder.create({
@@ -61,7 +66,7 @@ export async function POST(request: NextRequest) {
         diagnosisTime: optText(body.diagnosisTime, 200),
         applications: {
           create: {
-            number: 1,
+            number,
             date,
             veterinarian: optText(app.veterinarian, 200),
             financial: optText(app.financial, 500),
@@ -74,7 +79,7 @@ export async function POST(request: NextRequest) {
       },
     });
     await tx.auditLog.create({
-      data: { userId: session.id, action: "CREATE", entity: "ServiceOrder", entityId: created.id, details: JSON.stringify({ serialNumber, patientId: patient.id }) },
+      data: { userId: session.id, action: "CREATE", entity: "ServiceOrder", entityId: created.id, details: JSON.stringify({ serialNumber, patientId: patient.id, applicationNumber: number }) },
     });
     return created;
   });

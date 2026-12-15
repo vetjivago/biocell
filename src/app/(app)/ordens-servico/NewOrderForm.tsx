@@ -29,6 +29,7 @@ export default function NewOrderForm({
     cellQuantity: "",
     preparation: "",
   });
+  const [applicationNumber, setApplicationNumber] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const set = (field: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -36,6 +37,10 @@ export default function NewOrderForm({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!applicationNumber) {
+      setError("Selecione o número da aplicação");
+      return;
+    }
     setSaving(true);
     setError("");
     const res = await fetch("/api/service-orders", {
@@ -45,6 +50,7 @@ export default function NewOrderForm({
         patientId,
         clinic: form.clinic, city: form.city, disease: form.disease, diagnosisTime: form.diagnosisTime,
         application: {
+          number: Number(applicationNumber),
           date: form.date || null, veterinarian: form.veterinarian, financial: form.financial, technicalNotes: form.technicalNotes,
           applicationRoute: form.applicationRoute, cellQuantity: form.cellQuantity, preparation: form.preparation,
         },
@@ -73,7 +79,20 @@ export default function NewOrderForm({
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 space-y-4">
-        <h2 className="font-semibold text-blue-700">1ª Aplicação</h2>
+        <h2 className="font-semibold text-blue-700">Dados da aplicação</h2>
+        <div className="sm:w-1/2">
+          <label htmlFor="application-number" className={label}>Número da aplicação *</label>
+          <select id="application-number" className={input} required aria-describedby="application-number-help"
+            value={applicationNumber} onChange={(e) => setApplicationNumber(e.target.value)}>
+            <option value="">Selecione a aplicação</option>
+            <option value="1">1ª aplicação</option>
+            <option value="2">2ª aplicação</option>
+            <option value="3">3ª aplicação</option>
+          </select>
+        </div>
+        <p id="application-number-help" className="text-sm text-gray-600">
+          Ao abrir uma nova OS, selecione o número da aplicação que ela vai registrar. Se já houver uma OS para o mesmo tratamento, abra essa OS e use “Adicionar aplicação” para registrar a próxima.
+        </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className={label}>Data</label>
