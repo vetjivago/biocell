@@ -1,3 +1,4 @@
+import { FIRST_AUTOMATIC_PATIENT_SERIAL_YEAR, isAutomaticPatientSerial, patientSerialYear } from "@/lib/patient-serial";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { notFound } from "next/navigation";
@@ -15,6 +16,8 @@ export default async function EditarPacientePage({ params }: { params: Promise<{
   if (!p) notFound();
   if (!hasRole(session.role, "ADMIN") && !session.unitIds.includes(p.unitId)) notFound();
 
+  const automaticSerial = patientSerialYear() >= FIRST_AUTOMATIC_PATIENT_SERIAL_YEAR && isAutomaticPatientSerial(p.serialNumber);
+
   return (
     <div className="max-w-2xl">
       <Link href={`/pacientes/${id}`} className="flex items-center gap-2 text-sm text-gray-500 hover:text-gray-700 mb-4">
@@ -23,7 +26,8 @@ export default async function EditarPacientePage({ params }: { params: Promise<{
       <h1 className="text-2xl font-bold text-gray-900 mb-6">Editar cadastro – {p.name}</h1>
       <PatientForm
         patientId={id}
-        canEditSerial={canEditSerial(session)}
+        canEditSerial={canEditSerial(session) && !automaticSerial}
+        automaticSerial={automaticSerial}
         initial={{
           unitId: p.unitId, name: p.name, serialNumber: p.serialNumber || "", species: p.species, breed: p.breed || "", sex: p.sex || "",
           neutered: p.neutered, coat: p.coat || "", birthDate: p.birthDate ? p.birthDate.toISOString().slice(0, 10) : "",

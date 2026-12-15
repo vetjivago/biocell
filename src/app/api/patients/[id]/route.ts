@@ -4,7 +4,7 @@ import { NextRequest } from "next/server";
 import { canAccessUnit } from "@/lib/patient-search";
 import { parsePatientFields } from "@/lib/patient-fields";
 import { canEditSerial } from "@/lib/service-orders";
-import { patientDuplicateMessage, patientsWithSerial } from "@/lib/patient-serial";
+import { FIRST_AUTOMATIC_PATIENT_SERIAL_YEAR, isAutomaticPatientSerial, lockPatientSerials, patientDuplicateMessage, patientSerialYear } from "@/lib/patient-serial";
 
 export async function GET(
   _request: NextRequest,
@@ -111,24 +111,29 @@ export async function PATCH(
   if ("error" in parsed) return Response.json({ error: parsed.error }, { status: 400 });
   const data = parsed.data as Record<string, unknown>;
 
-  // Nº de série: só quem pode corrigir a numeração; pode repetir com aviso. Ao mudar, as OSs do paciente seguem o novo número.
-  let serialChanged = false;
-  if (body.serialNumber !== undefined) {
-    if (!canEditSerial(session)) {
-      return Response.json({ error: "Só o veterinário clínico, o gestor da unidade ou a matriz podem alterar o nº de série" }, { status: 403 });
-    }
-    const s = String(body.serialNumber ?? "").trim().slice(0, 30);
-    if (s && s !== patient.serialNumber) {
-      const others = await patientsWithSerial(s, id);
-      if (others.length && body.allowDuplicate !== true) {
-        return Response.json({ error: patientDuplicateMessage(s, others), duplicate: true }, { status: 409 });
-      }
-      data.serialNumber = s;
-      serialChanged = true;
-    }
+  const proposedSerial = body.serialNumber === undefined ? "" : String(body.serialNumber ?? "").trim().slice(0, 30);
+  if (body.serialNumber !== undefined && !canEditSerial(session)) {
+    return Response.json({ error: "Só o veterinário clínico, o gestor da unidade ou a matriz podem alterar o nº de série" }, { status: 403 });
   }
 
-  const updated = await prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
+    let serialChanged = false;
+    if (proposedSerial) {
+      await lockPatientSerials(tx);
+      const current = await tx.patient.findUniqueOrThrow({ where: { id }, select: { serialNumber: true } });
+      if (proposedSerial !== current.serialNumber) {
+        if (patientSerialYear() >= FIRST_AUTOMATIC_PATIENT_SERIAL_YEAR
+          && (isAutomaticPatientSerial(proposedSerial) || isAutomaticPatientSerial(current.serialNumber))) {
+          return { protectedSerial: true as const };
+        }
+        const others = await tx.patient.findMany({
+          where: { serialNumber: proposedSerial, archivedAt: null, id: { not: id } }, select: { name: true }, take: 5,
+        });
+        if (others.length && body.allowDuplicate !== true) return { duplicate: patientDuplicateMessage(proposedSerial, others) };
+        data.serialNumber = proposedSerial;
+        serialChanged = true;
+      }
+    }
     const u = await tx.patient.update({ where: { id }, data });
     // A OS segue o paciente: espelha o novo nº de série em todas as OSs dele
     if (serialChanged) await tx.serviceOrder.updateMany({ where: { patientId: id }, data: { serialNumber: data.serialNumber as string } });
@@ -136,7 +141,9 @@ export async function PATCH(
     await tx.auditLog.create({
       data: { userId: session.id, action: "UPDATE", entity: "Patient", entityId: id, details: JSON.stringify({ before }) },
     });
-    return u;
-  });
-  return Response.json(updated);
+    return { updated: u };
+  }, { isolationLevel: "ReadCommitted" });
+  if ("protectedSerial" in result) return Response.json({ error: "O nº da sequência anual é gerado pelo sistema e não pode ser trocado manualmente" }, { status: 400 });
+  if ("duplicate" in result) return Response.json({ error: result.duplicate, duplicate: true }, { status: 409 });
+  return Response.json(result.updated);
 }

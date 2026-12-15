@@ -5,7 +5,7 @@ import { parseSearchField, patientSearchWhere } from "@/lib/patient-search";
 import { parsePatientFields } from "@/lib/patient-fields";
 import { hasRole } from "@/lib/roles";
 import { canEditSerial } from "@/lib/service-orders";
-import { patientDuplicateMessage, patientsWithSerial } from "@/lib/patient-serial";
+import { FIRST_AUTOMATIC_PATIENT_SERIAL_YEAR, lockPatientSerials, nextAnnualPatientSerial, patientDuplicateMessage, patientSerialYear } from "@/lib/patient-serial";
 
 export async function GET(request: NextRequest) {
   const session = await getSession();
@@ -36,26 +36,28 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: "Sem permissão para esta unidade" }, { status: 403 });
   }
 
-  // Nº de série (só quem pode corrigir a numeração); pode repetir com aviso durante a correção do ano
-  let serialNumber: string | null = null;
-  if (canEditSerial(session) && typeof body.serialNumber === "string") {
-    serialNumber = body.serialNumber.trim().slice(0, 30) || null;
-    if (serialNumber) {
-      const others = await patientsWithSerial(serialNumber);
-      if (others.length && body.allowDuplicate !== true) {
-        return Response.json({ error: patientDuplicateMessage(serialNumber, others), duplicate: true }, { status: 409 });
+  const result = await prisma.$transaction(async (tx) => {
+    await lockPatientSerials(tx);
+    const year = patientSerialYear();
+    let serialNumber: string | null = null;
+    if (year >= FIRST_AUTOMATIC_PATIENT_SERIAL_YEAR) {
+      serialNumber = await nextAnnualPatientSerial(tx, year);
+    } else if (canEditSerial(session) && typeof body.serialNumber === "string") {
+      serialNumber = body.serialNumber.trim().slice(0, 30) || null;
+      if (serialNumber) {
+        const others = await tx.patient.findMany({ where: { serialNumber, archivedAt: null }, select: { name: true }, take: 5 });
+        if (others.length && body.allowDuplicate !== true) return { duplicate: patientDuplicateMessage(serialNumber, others) };
       }
     }
-  }
-
-  const patient = await prisma.patient.create({
-    data: { ...(parsed.data as { name: string; species: string; ownerName: string }), unitId, ...(serialNumber ? { serialNumber } : {}) },
-  });
-  const { name, species } = patient;
-
-  await prisma.auditLog.create({
-    data: { userId: session.id, action: "CREATE", entity: "Patient", entityId: patient.id, details: JSON.stringify({ name, species }) },
-  });
-
-  return Response.json(patient, { status: 201 });
+    const patient = await tx.patient.create({
+      data: { ...(parsed.data as { name: string; species: string; ownerName: string }), unitId, ...(serialNumber ? { serialNumber } : {}) },
+    });
+    await tx.auditLog.create({
+      data: { userId: session.id, action: "CREATE", entity: "Patient", entityId: patient.id,
+        details: JSON.stringify({ name: patient.name, species: patient.species, serialNumber }) },
+    });
+    return { patient };
+  }, { isolationLevel: "ReadCommitted" });
+  if ("duplicate" in result) return Response.json({ error: result.duplicate, duplicate: true }, { status: 409 });
+  return Response.json(result.patient, { status: 201 });
 }

@@ -28,6 +28,7 @@ function checkSessionSecret() {
 
 async function main() {
   checkSessionSecret();
+  await prisma.$executeRawUnsafe('CREATE TABLE IF NOT EXISTS "PatientSerialCounter" ("year" INTEGER PRIMARY KEY, "lastNumber" INTEGER NOT NULL)');
   await prisma.$executeRawUnsafe(`ALTER TABLE "Patient" ADD COLUMN IF NOT EXISTS "archivedAt" TIMESTAMP(3)`);
   await prisma.$executeRawUnsafe(
     `CREATE TABLE IF NOT EXISTS "AppMigration" ("name" TEXT PRIMARY KEY, "ranAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP)`,

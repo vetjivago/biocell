@@ -1,3 +1,4 @@
+import { FIRST_AUTOMATIC_PATIENT_SERIAL_YEAR, isAutomaticPatientSerial, patientSerialYear } from "@/lib/patient-serial";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { notFound } from "next/navigation";
@@ -46,7 +47,7 @@ export default async function OrdemPage({ params }: { params: Promise<{ id: stri
   const now = new Date().toLocaleString("pt-BR", { ...tz, dateStyle: "short", timeStyle: "short" });
   const nextNumber = (order.applications.at(-1)?.number || 0) + 1;
   // Sem nenhum prontuário preenchido a OS ainda pode ser apagada
-  const sameSerial = await ordersWithSerial(order.serialNumber, order.id);
+  const sameSerial = await ordersWithSerial(order.serialNumber, order.patientId);
   const canDelete = canDeleteOrder(session, order) && !order.applications.some((a) => a.status === "DONE" || a.medicalRecordId);
 
   return (
@@ -95,7 +96,7 @@ export default async function OrdemPage({ params }: { params: Promise<{ id: stri
         <h1 className="text-2xl font-bold text-blue-700 text-center mt-6">ORDEM DE SERVIÇO - HALÓGENA</h1>
         <div className="text-lg font-bold text-blue-700 text-center">
           Nº DE SÉRIE: {order.serialNumber}
-          {canEditSerial(session) && <EditSerial patientId={order.patientId} serialNumber={order.serialNumber} />}
+          {canEditSerial(session) && !(patientSerialYear() >= FIRST_AUTOMATIC_PATIENT_SERIAL_YEAR && isAutomaticPatientSerial(order.serialNumber)) && <EditSerial patientId={order.patientId} serialNumber={order.serialNumber} />}
         </div>
         {sameSerial.length > 0 && (
           <p className="mt-2 text-sm text-center text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 print:hidden">

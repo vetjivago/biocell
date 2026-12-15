@@ -33,9 +33,9 @@ export function canEditSerial(session: SessionUser) {
 }
 
 // Outras OS com o mesmo nº de série (repetir é permitido durante a correção da numeração, mas sempre com aviso)
-export async function ordersWithSerial(serialNumber: string, exceptId?: string) {
+export async function ordersWithSerial(serialNumber: string, patientId: string) {
   return prisma.serviceOrder.findMany({
-    where: { serialNumber, ...(exceptId ? { id: { not: exceptId } } : {}) },
+    where: { serialNumber, patientId: { not: patientId } },
     select: { id: true, patient: { select: { name: true } } },
     take: 5,
   });

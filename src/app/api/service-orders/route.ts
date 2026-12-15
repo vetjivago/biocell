@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { NextRequest } from "next/server";
+import { assignMissingPatientSerial, FIRST_AUTOMATIC_PATIENT_SERIAL_YEAR, formatPatientSerial, nextAnnualPatientSequence, patientSerialYear } from "@/lib/patient-serial";
 import { nextSerial, optDate, optText, prepMissing } from "@/lib/service-orders";
 import { hasRole } from "@/lib/roles";
 
@@ -8,8 +9,13 @@ import { hasRole } from "@/lib/roles";
 export async function GET() {
   const session = await getSession();
   if (!session) return Response.json({ error: "Não autorizado" }, { status: 401 });
-  const last = await prisma.serviceOrder.findMany({ select: { serialNumber: true }, orderBy: { createdAt: "desc" }, take: 200 });
-  return Response.json({ nextSerial: nextSerial(last.map((o) => o.serialNumber)) });
+  const now = new Date();
+  const year = patientSerialYear(now);
+  if (year >= FIRST_AUTOMATIC_PATIENT_SERIAL_YEAR) {
+    return Response.json({ nextSerial: formatPatientSerial(year, await nextAnnualPatientSequence(prisma, year)), automaticSerial: true });
+  }
+  const last = await prisma.patient.findMany({ where: { serialNumber: { not: null } }, select: { serialNumber: true } });
+  return Response.json({ nextSerial: nextSerial(last.map((p) => p.serialNumber || ""), now) });
 }
 
 // Abre a OS com a aplicação selecionada
@@ -34,6 +40,8 @@ export async function POST(request: NextRequest) {
     return Response.json({ error: "Ordem de serviço não habilitada para esta unidade" }, { status: 403 });
   }
 
+  const disease = optText(body.disease, 300);
+  if (!disease) return Response.json({ error: "Informe a doença desta OS" }, { status: 400 });
   const app = body.application || {};
   // Formulários antigos não enviavam o número e abriam a OS na 1ª aplicação.
   const number = app.number === undefined ? 1 : app.number;
@@ -45,15 +53,8 @@ export async function POST(request: NextRequest) {
   const date = optDate(app.date);
   if (date === "invalid") return Response.json({ error: "Data da aplicação inválida" }, { status: 400 });
 
-  // O nº de série é do paciente; a OS segue ele. Se o paciente ainda não tem número, gera o próximo e grava no cadastro.
-  let serialNumber = (patient.serialNumber || "").trim();
-  if (!serialNumber) {
-    const serials = await prisma.patient.findMany({ where: { serialNumber: { not: null } }, select: { serialNumber: true } });
-    serialNumber = nextSerial(serials.map((p) => p.serialNumber!).filter(Boolean));
-    await prisma.patient.update({ where: { id: patient.id }, data: { serialNumber } });
-  }
-
   const order = await prisma.$transaction(async (tx) => {
+    const serialNumber = await assignMissingPatientSerial(tx, patient.id);
     const created = await tx.serviceOrder.create({
       data: {
         serialNumber,
@@ -62,7 +63,7 @@ export async function POST(request: NextRequest) {
         createdById: session.id,
         clinic: optText(body.clinic, 200),
         city: optText(body.city, 200),
-        disease: optText(body.disease, 300),
+        disease,
         diagnosisTime: optText(body.diagnosisTime, 200),
         applications: {
           create: {
@@ -82,7 +83,7 @@ export async function POST(request: NextRequest) {
       data: { userId: session.id, action: "CREATE", entity: "ServiceOrder", entityId: created.id, details: JSON.stringify({ serialNumber, patientId: patient.id, applicationNumber: number }) },
     });
     return created;
-  });
+  }, { isolationLevel: "ReadCommitted" });
 
   return Response.json(order, { status: 201 });
 }

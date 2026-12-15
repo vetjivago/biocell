@@ -41,7 +41,7 @@ export function parseChecklist(raw: string): Partial<Record<ChecklistKey, boolea
 
 // Nº de série no formato usado pela BIO CELL: 02.078.26 (prefixo.sequência.ano)
 export function nextSerial(lastSerials: string[], now = new Date()) {
-  const yy = String(now.getFullYear()).slice(-2);
+  const yy = new Intl.DateTimeFormat("en", { year: "2-digit", timeZone: "America/Sao_Paulo" }).format(now);
   let prefix = "02";
   let maxSeq = 0;
   for (const s of lastSerials) {
