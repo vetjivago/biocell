@@ -20,7 +20,11 @@ export default async function NovaOrdemPage({
     where: { id: patientId },
     include: {
       unit: { select: { city: true, serviceOrderEnabled: true } },
-      medicalRecords: { orderBy: { createdAt: "desc" }, take: 1, select: { pathology: true } },
+      serviceOrders: {
+        where: { cancelled: false, disease: { notIn: [""] } }, orderBy: { createdAt: "desc" }, take: 1,
+        select: { disease: true, id: true },
+      },
+      medicalRecords: { where: { pathology: { not: "" } }, orderBy: { createdAt: "desc" }, take: 1, select: { pathology: true } },
     },
   });
   if (!patient || !patient.unit.serviceOrderEnabled) notFound();
@@ -38,11 +42,12 @@ export default async function NovaOrdemPage({
       <NewOrderForm
         patientId={patient.id}
         patientSerial={patient.serialNumber || ""}
+        previousDisease={patient.serviceOrders[0]?.disease?.trim() || patient.medicalRecords[0]?.pathology?.trim() || ""}
+        previousOrderId={patient.serviceOrders[0]?.id}
         defaults={{
           veterinarian: patient.veterinarian || "",
           clinic: patient.clinic || "",
           city: patient.unit.city || "",
-          disease: patient.medicalRecords[0]?.pathology || "",
         }}
       />
     </div>

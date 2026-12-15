@@ -32,7 +32,7 @@ export const EMPTY_PATIENT: PatientFormValues = {
 const input = "w-full px-3 py-2 border border-gray-300 rounded-lg text-sm";
 const label = "block text-sm font-medium text-gray-700 mb-1";
 
-export default function PatientForm({ patientId, initial, canEditSerial = false }: { patientId?: string; initial: PatientFormValues; canEditSerial?: boolean }) {
+export default function PatientForm({ patientId, initial, canEditSerial = false, automaticSerial = false }: { patientId?: string; initial: PatientFormValues; canEditSerial?: boolean; automaticSerial?: boolean }) {
   const router = useRouter();
   const isEdit = !!patientId;
   const [units, setUnits] = useState<{ id: string; name: string }[]>([]);
@@ -55,11 +55,11 @@ export default function PatientForm({ patientId, initial, canEditSerial = false 
     e.preventDefault();
     setLoading(true);
     setError("");
-    const { unitId, ...rest } = form;
+    const { unitId, serialNumber, ...rest } = form;
     const res = await fetch(isEdit ? `/api/patients/${patientId}` : "/api/patients", {
       method: isEdit ? "PATCH" : "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...rest, ...(isEdit ? {} : { unitId }), birthDate: form.birthDate || null, weight: form.weight || null, allowDuplicate }),
+      body: JSON.stringify({ ...rest, ...(canEditSerial ? { serialNumber } : {}), ...(isEdit ? {} : { unitId }), birthDate: form.birthDate || null, weight: form.weight || null, allowDuplicate }),
     });
     const data = await res.json().catch(() => ({}));
     if (res.status === 409 && data.duplicate && !allowDuplicate) {
@@ -84,9 +84,9 @@ export default function PatientForm({ patientId, initial, canEditSerial = false 
         <div className="sm:col-span-2 sm:w-1/2">
           <label className={label}>Nº de série</label>
           <input value={form.serialNumber} onChange={set("serialNumber")} disabled={!canEditSerial}
-            className={`${input} font-mono disabled:bg-gray-50 disabled:text-gray-500`} placeholder="02.078.26" />
+            className={`${input} font-mono disabled:bg-gray-50 disabled:text-gray-500`} placeholder={automaticSerial ? "Gerado ao cadastrar" : "02.078.26"} />
           <p className="text-xs text-gray-400 mt-1">
-            {isEdit ? "Nº do animal (a OS segue este número)." : "Sugerido o próximo da sequência; pode alterar."}
+            {automaticSerial ? "O número é atribuído automaticamente pela sequência do ano e permanece nas OSs deste paciente." : isEdit ? "Nº do animal (a OS segue este número)." : canEditSerial ? "Sugerido o próximo da sequência; pode alterar." : "Quando necessário, o número será atribuído na primeira OS."}
           </p>
         </div>
         <div><label className={label}>Nome do animal *</label><input required value={form.name} onChange={set("name")} className={input} /></div>

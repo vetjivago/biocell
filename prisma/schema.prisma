@@ -153,6 +153,11 @@ model UserUnit {
 
 // ── Pacientes (Animais) ─────────────────────────────────────────
 
+model PatientSerialCounter {
+  year       Int @id
+  lastNumber Int
+}
+
 model Patient {
   id           String    @id @default(cuid())
   name         String

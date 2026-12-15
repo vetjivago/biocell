@@ -536,7 +536,7 @@ export default async function PacienteDetailPage({
                       <div>
                         <p className="font-medium text-gray-900 font-mono">Nº {o.serialNumber}</p>
                         <p className="text-sm text-gray-500">
-                          {o.applications.length} aplicação(ões){pending ? ` · ${pending.number}ª pendente` : ""} · {o.createdAt.toLocaleDateString("pt-BR")}
+                          {o.disease ? `${o.disease} · ` : ""}{o.applications.length} aplicação(ões){pending ? ` · ${pending.number}ª pendente` : ""} · {o.createdAt.toLocaleDateString("pt-BR")}
                         </p>
                       </div>
                       <span className={`px-2 py-1 rounded text-xs font-medium ${os.cls}`}>{os.label}</span>

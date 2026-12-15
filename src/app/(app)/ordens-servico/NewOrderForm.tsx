@@ -9,17 +9,19 @@ const input = "w-full px-3 py-2 border border-gray-300 rounded-lg text-sm";
 const label = "block text-sm font-medium text-gray-700 mb-1";
 
 export default function NewOrderForm({
-  patientId, patientSerial, defaults,
+  patientId, patientSerial, previousDisease, previousOrderId, defaults,
 }: {
   patientId: string;
   patientSerial: string;
-  defaults: { veterinarian: string; clinic: string; city: string; disease: string };
+  previousDisease: string;
+  previousOrderId?: string;
+  defaults: { veterinarian: string; clinic: string; city: string };
 }) {
   const router = useRouter();
   const [form, setForm] = useState({
     clinic: defaults.clinic,
     city: defaults.city,
-    disease: defaults.disease,
+    disease: "",
     diagnosisTime: "",
     date: "",
     veterinarian: defaults.veterinarian,
@@ -29,6 +31,7 @@ export default function NewOrderForm({
     cellQuantity: "",
     preparation: "",
   });
+  const [diseaseChoice, setDiseaseChoice] = useState<"" | "same" | "other">(previousDisease ? "" : "other");
   const [applicationNumber, setApplicationNumber] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -41,6 +44,11 @@ export default function NewOrderForm({
       setError("Selecione o número da aplicação");
       return;
     }
+    const disease = (diseaseChoice === "same" ? previousDisease : diseaseChoice === "other" ? form.disease : "").trim();
+    if (!disease) {
+      setError(previousDisease && !diseaseChoice ? "Escolha se é a mesma doença ou outra" : "Informe a doença desta OS");
+      return;
+    }
     setSaving(true);
     setError("");
     const res = await fetch("/api/service-orders", {
@@ -48,7 +56,7 @@ export default function NewOrderForm({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         patientId,
-        clinic: form.clinic, city: form.city, disease: form.disease, diagnosisTime: form.diagnosisTime,
+        clinic: form.clinic, city: form.city, disease, diagnosisTime: form.diagnosisTime,
         application: {
           number: Number(applicationNumber),
           date: form.date || null, veterinarian: form.veterinarian, financial: form.financial, technicalNotes: form.technicalNotes,
@@ -91,7 +99,7 @@ export default function NewOrderForm({
           </select>
         </div>
         <p id="application-number-help" className="text-sm text-gray-600">
-          Ao abrir uma nova OS, selecione o número da aplicação que ela vai registrar. Se já houver uma OS para o mesmo tratamento, abra essa OS e use “Adicionar aplicação” para registrar a próxima.
+          Selecione o número da aplicação que esta OS vai registrar. Se for a continuação do mesmo tratamento, use “Adicionar aplicação” na OS existente. Para outra doença, abra uma nova OS.
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
@@ -110,13 +118,34 @@ export default function NewOrderForm({
             <label className={label}>Cidade</label>
             <input value={form.city} onChange={set("city")} className={input} />
           </div>
-          <div>
-            <label className={label}>Doença</label>
-            <input list="os-pathologies" value={form.disease} onChange={set("disease")} className={input} placeholder="Ex: Doença renal crônica (DRC)" />
-            <datalist id="os-pathologies">
-              {PATHOLOGIES.map((p) => <option key={p} value={p} />)}
-            </datalist>
-          </div>
+          <fieldset className="sm:col-span-2 space-y-2">
+            <legend className={label}>Doença desta OS *</legend>
+            {previousDisease && (
+              <div className="space-y-2">
+                <label className="flex items-start gap-2 text-sm">
+                  <input type="radio" name="disease-choice" required checked={diseaseChoice === "same"}
+                    onChange={() => setDiseaseChoice("same")} className="mt-1" />
+                  <span>Mesma doença: {previousDisease}{previousOrderId ? " (última OS com doença informada)" : " (último prontuário com doença informada)"}</span>
+                </label>
+                <label className="flex items-start gap-2 text-sm">
+                  <input type="radio" name="disease-choice" required checked={diseaseChoice === "other"}
+                    onChange={() => setDiseaseChoice("other")} className="mt-1" />
+                  <span>Outra doença</span>
+                </label>
+              </div>
+            )}
+            {diseaseChoice === "other" && (
+              <>
+                <label htmlFor="os-disease" className={label}>Informe a doença</label>
+                <input id="os-disease" required list="os-pathologies" value={form.disease} onChange={set("disease")}
+                  maxLength={300} className={input} placeholder="Escolha da lista ou digite o nome" />
+                <datalist id="os-pathologies">
+                  {PATHOLOGIES.map((p) => <option key={p} value={p} />)}
+                </datalist>
+              </>
+            )}
+            <p className="text-xs text-gray-500">A doença é salva nesta OS. O histórico do paciente e as outras ordens não mudam.</p>
+          </fieldset>
           <div>
             <label className={label}>Tempo de diagnóstico</label>
             <input value={form.diagnosisTime} onChange={set("diagnosisTime")} className={input} placeholder="Ex: 2 anos" />
